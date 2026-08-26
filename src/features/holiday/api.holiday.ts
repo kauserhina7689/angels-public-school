@@ -1,6 +1,6 @@
 import { api } from "@/lib/axios";
 import { ApiSuccess } from "@/types/api";
-import { HolidayType } from "@/lib/types";
+import { HolidayType } from "@/types/school";
 import { HolidayFormData } from "./schema.holiday";
 
 export async function listHolidays(): Promise<ApiSuccess<HolidayType[]>> {

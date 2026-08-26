@@ -1,5 +1,5 @@
 "use client";
-import { HolidayType } from "@/lib/types";
+import { HolidayType } from "@/types/school";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { toast } from "sonner";

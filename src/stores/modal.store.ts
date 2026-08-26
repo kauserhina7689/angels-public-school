@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { HolidayType } from "@/lib/types";
+import { HolidayType } from "@/types/school";
 import { SessionSummary } from "@/stores/session.store";
 import { ClassSummary } from "@/features/class/types.class";
 import { StudentEditTarget } from "@/features/student/types.student";

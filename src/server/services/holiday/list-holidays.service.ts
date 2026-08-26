@@ -1,6 +1,6 @@
 import { Types } from "mongoose";
 import { HolidayModel } from "@/server/DB/models/holiday";
-import { HolidayType } from "@/lib/types";
+import { HolidayType } from "@/types/school";
 
 export async function listHolidaysService(sessionId: string): Promise<HolidayType[]> {
   const holidays = await HolidayModel.find({ session_id: sessionId }).sort({ date: 1 }).lean();

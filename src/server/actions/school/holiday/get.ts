@@ -4,7 +4,7 @@ import { connectDB } from "@/server/DB";
 import { Types } from "mongoose";
 import { getCurrentSession } from "../session";
 import { HolidayModel } from "@/server/DB/models/holiday";
-import { HolidayType } from "@/lib/types";
+import { HolidayType } from "@/types/school";
 
 interface ActionResponse<T = void> {
   success: boolean;

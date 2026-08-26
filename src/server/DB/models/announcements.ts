@@ -1,4 +1,4 @@
-import { announcementsType } from "@/lib/types";
+import { announcementsType } from "@/types/school";
 import { Document, Model, model, models, Schema } from "mongoose";
 
 interface announcementDocument extends announcementsType, Document {}

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { studentResultType } from "@/lib/types";
+import { studentResultType } from "@/types/school";
 import { examTypes as EXAM_CONFIG } from "@/lib/utils";
 import Image from "next/image";
 

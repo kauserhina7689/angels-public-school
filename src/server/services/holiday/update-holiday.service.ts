@@ -1,6 +1,6 @@
 import { HolidayModel } from "@/server/DB/models/holiday";
 import { HolidayInput } from "@/server/validators/holiday.validator";
-import { HolidayType } from "@/lib/types";
+import { HolidayType } from "@/types/school";
 import { AppError, HttpStatus } from "@/server/http/errors";
 
 export async function updateHolidayService(

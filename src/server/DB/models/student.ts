@@ -1,4 +1,4 @@
-import { studentType } from "@/lib/types";
+import { studentType } from "@/types/school";
 import { Document, Model, Schema, Types, model, models } from "mongoose";
 import { ClassDocument } from "./Class";
 import { ISession } from "./session";

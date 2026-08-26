@@ -103,7 +103,6 @@ export interface studentResultType {
   class_name: string;
   rank?: number;
 
-  // ✅ NEW FIELDS (added from backend)
   address: string;
   mobileNumber: number;
   bloodGroup: "A+" | "A−" | "B+" | "B−" | "AB+" | "AB−" | "O+" | "O−";
@@ -111,7 +110,6 @@ export interface studentResultType {
   image_url: string;
   rollnumber: string;
 
-  // existing
   subjectMarks: Record<
     string,
     {

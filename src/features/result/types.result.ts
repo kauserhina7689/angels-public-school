@@ -1,1 +1,1 @@
-export type { studentResultType as StudentResultRow } from "@/lib/types";
+export type { studentResultType as StudentResultRow } from "@/types/school";

@@ -1,1 +1,1 @@
-export type { HolidayType } from "@/lib/types";
+export type { HolidayType } from "@/types/school";

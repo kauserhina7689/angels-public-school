@@ -1,4 +1,4 @@
-import { ClassType } from "@/lib/types";
+import { ClassType } from "@/types/school";
 import { Document, Model, Schema, Types, model, models } from "mongoose";
 
 export interface ClassDocument extends ClassType, Document {

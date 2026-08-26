@@ -1,4 +1,4 @@
-import { attendanceType } from "@/lib/types";
+import { attendanceType } from "@/types/school";
 import { Document, Model, model, models, Schema } from "mongoose";
 
 export interface attendanceDocument extends attendanceType, Document {}

@@ -1,6 +1,6 @@
 import mongoose, { Types } from "mongoose";
 import { examMaxMarks } from "@/lib/utils";
-import { studentResultType } from "@/lib/types";
+import { studentResultType } from "@/types/school";
 import { ClassModel } from "@/server/DB/models/Class";
 import { MarksModel } from "@/server/DB/models/marks";
 import { StudentDocument } from "@/server/DB/models/student";

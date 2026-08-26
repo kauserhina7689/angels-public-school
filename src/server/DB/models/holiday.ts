@@ -1,4 +1,4 @@
-import { HolidayType } from "@/lib/types";
+import { HolidayType } from "@/types/school";
 import { Schema, model, Types, models } from "mongoose";
 interface HolidayDocType extends Omit<HolidayType, "session_id"> {
   session_id: Schema.Types.ObjectId;

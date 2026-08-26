@@ -1,6 +1,6 @@
 "use server";
 import { adminModel } from "@/server/DB/models/admin";
-import { admintype } from "@/lib/types";
+import { admintype } from "@/types/school";
 import { connectDB } from "@/server/DB";
 import { hashPassword } from "@/server/utils/password";
 

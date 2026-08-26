@@ -1,4 +1,4 @@
-import { marksType } from "@/lib/types";
+import { marksType } from "@/types/school";
 import { Schema, model, models, Document, Types } from "mongoose";
 
 export interface MarksDocument extends marksType, Document {

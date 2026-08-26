@@ -1,4 +1,4 @@
-import { studentType } from "@/lib/types";
+import { studentType } from "@/types/school";
 
 export interface StudentProfile extends Omit<studentType, "dob"> {
   _id: string;

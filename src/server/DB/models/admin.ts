@@ -1,4 +1,4 @@
-import { admintype } from "@/lib/types";
+import { admintype } from "@/types/school";
 import { Document, model, Model, models, Schema } from "mongoose";
 
 interface adminDocument extends admintype, Document {

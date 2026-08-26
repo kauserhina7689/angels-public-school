@@ -1,4 +1,4 @@
-import { asssignmentType } from "@/lib/types";
+import { asssignmentType } from "@/types/school";
 import { Document, model, Model, models, Schema, Types } from "mongoose";
 interface AssignmentDocument
   extends Omit<asssignmentType, "assignments" | "class_id" | "session_id">,

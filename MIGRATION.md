@@ -34,7 +34,7 @@ Update this file's status table as each domain completes.
 | Results / Tabulation | ✅ Done | Fixed the same stale-`ClassStudentRelation` bug flagged in the Students row: `getTabulationService` now reads the class roster from the live `Class.students[]`/`Student.classes[]` embedded-array model. Fixed the N+1 (one `MarksModel.find` per student per subject) — now a single `find({student_id: {$in: studentIds}})` grouped in memory. Consolidated the duplicated percentage/rank math into `src/features/result/utils.result.ts` (`calculatePercentage`, `rankStudents`), used by both `result/page.tsx` and `tabulation/page.tsx`. Deleted `tabulation/page.tsx`'s ~280-line inline duplicate of `reportCard.tsx`'s `StudentReportCard` — it now imports the real one, matching what `result/page.tsx` already did. Also deleted the dead `getStudentResult.ts` stub (fetched marks, `console.log`'d them, returned nothing — zero callers). `ClassStudentRelation` model is now unused outside the quarantined `dev/migrateStudents.ts` script — ready for the final-cleanup decision below. |
 | Student portal | 🚫 Explicitly excluded | User asked to skip this — it's 987 LOC of hardcoded mock data with no real backend calls, greenfield whenever picked up. |
 | Announcements | ⬜ Not started | Model exists, zero usage anywhere. New feature, not a migration. |
-| Final cleanup | ⬜ Not started | Delete `src/server/actions/**` once fully empty, `src/server/repository/student.ts` (0 bytes), `src/app/school/students/[id]/errorsa.tsx` (orphan, never wired), `src/app/ui-reference/`. Move `src/lib/types.ts` content into `src/types/` (its import of `@/components/school/modals/addAssignment` was already broken and inlined during the Assignments migration — just needs relocating now, not un-inverting). Decide fate of `src/server/actions/dev/**` (seed/migration scripts) and the now-unused `ClassStudentRelation` model/`classStudentModel.ts` — nothing outside `dev/migrateStudents.ts` references it any more. |
+| Final cleanup | ✅ Done | Deleted `src/server/actions/dev/**` (seed/migration scripts — `migrateStudents.ts` was the last consumer of `ClassStudentRelation`), `src/server/DB/models/relationships/classStudentModel.ts`, `src/server/repository/student.ts` (0 bytes), `src/app/school/students/[id]/errorsa.tsx` (orphan, never wired as `error.tsx`, duplicated the `CustomError` class that already lives in the shared types), and `src/app/ui-reference/`. Moved `src/lib/types.ts` to `src/types/school.ts` and rewrote all 20 import sites. `src/server/actions/**` still has 7 live files — `getdata.ts`, `auth/index.ts` (`authenticateUser`), `getClasses.ts`, `holiday/get.ts` + `addSundaysForSession.ts`, `session.ts` — all still read by unmigrated pages or kept as defence-in-depth guards; not dead. Left `src/server/actions/admin/createAdmin.ts` alone (also dead/uncalled, but wasn't in this cleanup's documented scope — flagging here for a future pass). |
 
 ---
 
@@ -65,8 +65,11 @@ For a domain `<name>` (e.g. `attendance`):
 - **Mutations**: every `useMutation` hook must have both `onSuccess` (toast + query invalidation via the feature's `keys.*.ts`, never `router.refresh()`) and `onError` (toast, plus `form.setError` for field-level errors from `error.errors`).
 - **File uploads** (Students, and Assignments next): `req.formData()` server-side, a `data` field holding `JSON.stringify(...)` of the non-file fields, parsed then zod-validated. Client side builds the `FormData` in `api.<name>.ts`, never in a component.
 
-## Known pre-existing issues found so far (not yet fixed, flagged for when their domain comes up)
+## Known pre-existing issues found so far
 
-- **Results/Tabulation reads a stale collection** — see the Students and Results/Tabulation rows above. This is the highest-value fix left; it likely means results/report cards are silently wrong or empty in production right now.
-- `src/lib/types.ts` (shared types) imports a *component* file (`@/components/school/modals/addAssignment`) — layering inversion, listed in final cleanup.
-- `src/server/DB/index.ts`'s `connectDB()` swallows connection errors (logs, doesn't throw) — pre-existing, not touched by this migration yet.
+Resolved during the migration (see the domain rows above for detail): the stale `ClassStudentRelation` collection used by both Students and Results/Tabulation, and the `src/lib/types.ts` → component layering inversion.
+
+Still open, not yet touched:
+
+- `src/server/DB/index.ts`'s `connectDB()` swallows connection errors (logs, doesn't throw).
+- `src/server/actions/admin/createAdmin.ts` is dead/uncalled (found during final cleanup, left alone since it wasn't in that pass's documented scope).
