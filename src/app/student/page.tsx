@@ -16,9 +16,11 @@ import {
   AlertTriangle,
   Target,
 } from "lucide-react";
+import { PageHeader } from "@/components/common/page-header";
+import Link from "next/link";
 
 const studentData = {
-  name: "Student name",
+  name: "Student Portal",
   class: "10A",
   rollNo: "01",
   overallGrade: "A",
@@ -109,269 +111,190 @@ const subjectProgress = [
 
 export default function StudentDashboard() {
   return (
-    <div className="p-4 space-y-6 h-full w-full overflow-y-auto">
-      <div>
-        <h1 className="text-3xl font-bold">
-          Welcome back, {studentData.name}!
-        </h1>
-        <p className="text-muted-foreground">
-          Class {studentData.class} • Roll No: {studentData.rollNo}
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Student Dashboard"
+        description={`Welcome back! Class ${studentData.class} • Roll No: ${studentData.rollNo}`}
+      >
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/student/attendance">View Attendance</Link>
+        </Button>
+        <Button size="sm" asChild>
+          <Link href="/student/results">View Results</Link>
+        </Button>
+      </PageHeader>
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-2 gap-6">
-        <Card className="rounded-2xl relative">
-          <div className="absolute hidden md:block top-6 bottom-6 right-6">
-            <img src="images/grade.svg" className="max-h-full" alt="" />
+      {/* Quick Stats - Compact on mobile */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-4">
+        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
+          <div className="flex items-center justify-between pb-1 sm:pb-2">
+            <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
+              Overall Performance
+            </span>
+            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-primary-subtle flex items-center justify-center text-primary shrink-0">
+              <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-accent-gold" />
+            </div>
           </div>
-          <CardHeader className="pb-3 z-10">
-            <div className="flex items-center gap-3">
-              <Trophy className="w-5 h-5 text-yellow-600" />
-              <CardTitle className="text-sm">Overall Grade</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="z-10">
-            <div className="text-3xl font-bold text-yellow-600">
-              {studentData.overallGrade}
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {studentData.overallPercentage}% Average
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-2xl relative">
-          <CardHeader className="pb-3 z-10">
-            <div className="flex items-center gap-3">
-              <Calendar className="w-5 h-5 text-green-600" />
-              <CardTitle className="text-sm">Attendance</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="z-10">
-            <div className="text-3xl font-bold text-green-600">
-              {studentData.attendanceRate}%
-            </div>
-            <p className="text-sm text-muted-foreground">This semester</p>
-          </CardContent>{" "}
-          <div className="absolute hidden  md:block top-6 bottom-6 right-6">
-            <img src="images/attendance.svg" className="max-h-full" alt="" />
+          <div className="text-lg sm:text-2xl font-bold text-primary">
+            {studentData.overallGrade}
           </div>
+          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
+            {studentData.overallPercentage}% Cumulative Average
+          </p>
         </Card>
 
-        {/* <Card className="rounded-2xl">
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-3">
-              <CheckCircle className="w-5 h-5 text-blue-600" />
-              <CardTitle className="text-sm">Completed</CardTitle>
+        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
+          <div className="flex items-center justify-between pb-1 sm:pb-2">
+            <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
+              Attendance Rate
+            </span>
+            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-primary-subtle flex items-center justify-center text-primary shrink-0">
+              <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary" />
             </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-blue-600">
-              {studentData.completedAssignments}
-            </div>
-            <p className="text-sm text-muted-foreground">Assignments</p>
-          </CardContent>
+          </div>
+          <div className="text-lg sm:text-2xl font-bold text-primary">
+            {studentData.attendanceRate}%
+          </div>
+          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
+            Current Session Record
+          </p>
         </Card>
-
-        <Card className="rounded-2xl">
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-3">
-              <Clock className="w-5 h-5 text-orange-600" />
-              <CardTitle className="text-sm">Pending</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-orange-600">
-              {studentData.pendingAssignments}
-            </div>
-            <p className="text-sm text-muted-foreground">Assignments</p>
-          </CardContent>
-        </Card> */}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Recent Grades */}
-        <Card className="rounded-2xl">
+        <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-blue-600" />
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Trophy className="w-5 h-5 text-primary" />
               Recent Grades
             </CardTitle>
-            <CardDescription>
-              Your latest test and assignment results
+            <CardDescription className="text-xs">
+              Latest examination and assessment scores
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {recentGrades.map((grade, index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-between p-3 rounded-xl bg-gray-50"
-                >
-                  <div>
-                    <p className="font-medium text-sm">{grade.subject}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {grade.examType} • {grade.date}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium">
-                        {grade.marks}/{grade.maxMarks}
-                      </span>
-                      <Badge
-                        variant="outline"
-                        className={`rounded-2xl text-xs ${
-                          grade.grade === "A+"
-                            ? "bg-green-50 text-green-700 border-green-200"
-                            : grade.grade === "A"
-                            ? "bg-blue-50 text-blue-700 border-blue-200"
-                            : "bg-yellow-50 text-yellow-700 border-yellow-200"
-                        }`}
-                      >
-                        {grade.grade}
-                      </Badge>
-                    </div>
-                  </div>
+          <CardContent className="space-y-3">
+            {recentGrades.map((grade, index) => (
+              <div
+                key={index}
+                className="flex items-center justify-between p-3 rounded-lg bg-surface border border-border-subtle"
+              >
+                <div>
+                  <p className="font-medium text-sm text-foreground">{grade.subject}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {grade.examType} • {grade.date}
+                  </p>
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-        {/* Weekly Attendance */}
-        <Card className="rounded-2xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-green-600" />
-              This Week&apos;s Attendance
-            </CardTitle>
-            <CardDescription>
-              Your attendance record for this week
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {weeklyAttendance.map((day, index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-between p-3 rounded-xl bg-gray-50"
-                >
-                  <span className="font-medium text-sm">{day.day}</span>
-                  <Badge
-                    variant="outline"
-                    className={`rounded-2xl ${
-                      day.status === "present"
-                        ? "bg-green-50 text-green-700 border-green-200"
-                        : "bg-red-50 text-red-700 border-red-200"
-                    }`}
-                  >
-                    {day.status === "present" ? (
-                      <>
-                        <CheckCircle className="w-3 h-3 mr-1" />
-                        Present
-                      </>
-                    ) : (
-                      <>
-                        <AlertTriangle className="w-3 h-3 mr-1" />
-                        Absent
-                      </>
-                    )}
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-foreground">
+                    {grade.marks}/{grade.maxMarks}
+                  </span>
+                  <Badge variant="gold" className="text-xs">
+                    {grade.grade}
                   </Badge>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        {/* Weekly Attendance */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Calendar className="w-5 h-5 text-primary" />
+              Weekly Attendance Summary
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Record for the current school week
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {weeklyAttendance.map((day, index) => (
+              <div
+                key={index}
+                className="flex items-center justify-between p-3 rounded-lg bg-surface border border-border-subtle"
+              >
+                <span className="font-medium text-sm text-foreground">{day.day}</span>
+                <Badge
+                  variant={day.status === "present" ? "present" : "absent"}
+                >
+                  {day.status === "present" ? (
+                    <>
+                      <CheckCircle className="w-3 h-3 mr-1" />
+                      Present
+                    </>
+                  ) : (
+                    <>
+                      <AlertTriangle className="w-3 h-3 mr-1" />
+                      Absent
+                    </>
+                  )}
+                </Badge>
+              </div>
+            ))}
           </CardContent>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Upcoming Assignments */}
-        <Card className="rounded-2xl">
+        <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-orange-600" />
-              Today&apos;s Assignments
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FileText className="w-5 h-5 text-primary" />
+              Active Assignments
             </CardTitle>
-            <CardDescription>Assignments due soon</CardDescription>
+            <CardDescription className="text-xs">Coursework due for submission</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {upcomingAssignments.map((assignment) => (
-                <div
-                  key={assignment.id}
-                  className="flex items-center justify-between p-3 rounded-xl bg-gray-50"
-                >
-                  <div>
-                    <p className="font-medium text-sm">{assignment.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {assignment.subject}
-                    </p>
-                  </div>
-                  {/* <div className="text-right">
-                    <Badge
-                      variant="outline"
-                      className={`rounded-2xl text-xs mb-1 ${
-                        assignment.daysLeft <= 3
-                          ? "bg-red-50 text-red-700 border-red-200"
-                          : assignment.daysLeft <= 7
-                          ? "bg-yellow-50 text-yellow-700 border-yellow-200"
-                          : "bg-blue-50 text-blue-700 border-blue-200"
-                      }`}
-                    >
-                      {assignment.daysLeft} days left
-                    </Badge>
-                    <p className="text-xs text-muted-foreground">
-                      Due: 25/01/2024
-                    </p>
-                  </div> */}
+          <CardContent className="space-y-3">
+            {upcomingAssignments.map((assignment) => (
+              <div
+                key={assignment.id}
+                className="flex items-center justify-between p-3 rounded-lg bg-surface border border-border-subtle"
+              >
+                <div>
+                  <p className="font-medium text-sm text-foreground">{assignment.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {assignment.subject}
+                  </p>
                 </div>
-              ))}
-            </div>
-            <Button className="w-full mt-4 rounded-2xl" variant="outline">
+              </div>
+            ))}
+            <Button className="w-full mt-2" variant="outline">
               View All Assignments
             </Button>
           </CardContent>
         </Card>
+
         {/* Subject Progress */}
-        <Card className="rounded-2xl">
+        <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Target className="w-5 h-5 text-purple-600" />
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Target className="w-5 h-5 text-primary" />
               Subject Progress
             </CardTitle>
-            <CardDescription>
-              Syllabus completed in all subjects
+            <CardDescription className="text-xs">
+              Syllabus completion & subject performance
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {subjectProgress.map((subject, index) => (
-                <div key={index} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">
-                      {subject.subject}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm">{subject.progress}%</span>
-                      <Badge
-                        variant="outline"
-                        className={`rounded-2xl text-xs ${
-                          subject.grade === "A+"
-                            ? "bg-green-50 text-green-700 border-green-200"
-                            : subject.grade === "A"
-                            ? "bg-blue-50 text-blue-700 border-blue-200"
-                            : "bg-yellow-50 text-yellow-700 border-yellow-200"
-                        }`}
-                      >
-                        {subject.grade}
-                      </Badge>
-                    </div>
+          <CardContent className="space-y-3">
+            {subjectProgress.map((subject, index) => (
+              <div key={index} className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-foreground">
+                    {subject.subject}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground">{subject.progress}%</span>
+                    <Badge variant="secondary" className="text-[10px]">
+                      {subject.grade}
+                    </Badge>
                   </div>
-                  <Progress value={subject.progress} className="h-2" />
                 </div>
-              ))}
-            </div>
+                <Progress value={subject.progress} className="h-2" />
+              </div>
+            ))}
           </CardContent>
         </Card>
       </div>

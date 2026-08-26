@@ -6,14 +6,14 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Bell, Calendar } from "lucide-react";
+import { PageHeader } from "@/components/common/page-header";
 
-// 🔔 Sample notifications grouped by date
 const dailyNotifications = [
   {
     date: "2024-01-15",
     notifications: [
       {
-        title: "Unit Test on Friday",
+        title: "Unit Test Announcement",
         description:
           "Class 10 will have a Mathematics Unit Test on Friday at 10 AM.",
       },
@@ -27,9 +27,9 @@ const dailyNotifications = [
     date: "2024-01-12",
     notifications: [
       {
-        title: "School Closed on Monday",
+        title: "School Closure Notice",
         description:
-          "The school will remain closed on Monday due to maintenance work.",
+          "The school will remain closed on Monday due to scheduled maintenance work.",
       },
     ],
   },
@@ -37,49 +37,54 @@ const dailyNotifications = [
 
 export default function NotificationsPage() {
   return (
-    <div className="p-6 space-y-8 overflow-y-auto h-full">
-      <div>
-        <h1 className="text-3xl font-bold">Notifications</h1>
-        <p className="text-muted-foreground">
-          Stay updated with important announcements from your school
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Announcements"
+        description="Official notifications and updates from school administration"
+      />
 
-      {dailyNotifications.map(({ date, notifications }) => (
-        <Card key={date} className="rounded-xl">
-          <CardHeader className="border-b">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-muted-foreground" />
-              <CardTitle className="text-lg">
-                {new Date(date).toLocaleDateString()}
-              </CardTitle>
-            </div>
-            <CardDescription>
-              {notifications.length} notification
-              {notifications.length > 1 ? "s" : ""} posted
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-6">
-            {notifications.map((note, index) => (
-              <div
-                key={index}
-                className="flex items-start gap-4 bg-muted/30 p-4 rounded-lg"
-              >
-                <div className="w-10 h-10 bg-yellow-100 rounded-xl flex items-center justify-center">
-                  <Bell className="w-5 h-5 text-yellow-600" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-base">{note.title}</h3>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {note.description}
-                  </p>
-                </div>
+      <div className="space-y-6">
+        {dailyNotifications.map(({ date, notifications }) => (
+          <Card key={date}>
+            <CardHeader className="border-b border-border-subtle pb-3">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-primary" />
+                <CardTitle className="text-base font-semibold text-foreground">
+                  {new Date(date).toLocaleDateString("en-US", {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </CardTitle>
               </div>
-            ))}
-          </CardContent>
-        </Card>
-      ))}
+              <CardDescription className="text-xs">
+                {notifications.length} notification
+                {notifications.length > 1 ? "s" : ""} posted
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="pt-4 space-y-3">
+              {notifications.map((note, index) => (
+                <div
+                  key={index}
+                  className="flex items-start gap-3 bg-surface p-4 rounded-xl border border-border-subtle"
+                >
+                  <div className="w-9 h-9 bg-warning-subtle rounded-lg flex items-center justify-center border border-warning-border shrink-0 mt-0.5">
+                    <Bell className="w-4 h-4 text-warning-subtle-foreground" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-sm text-foreground">{note.title}</h3>
+                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                      {note.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }

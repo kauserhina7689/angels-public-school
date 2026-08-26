@@ -1,70 +1,78 @@
 "use client";
+
 import * as React from "react";
-import { ChevronDownIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { isSameDay } from "date-fns";
+
+interface DatePickerProps
+  extends Omit<
+    React.InputHTMLAttributes<HTMLInputElement>,
+    "onChange" | "value"
+  > {
+  onChange?: (date?: Date) => void;
+  value?: string | Date;
+  futureDateAllowed?: boolean;
+  notAllowedDates?: (Date | string)[];
+}
+
 export default function DatePicker({
   onChange,
   value,
   className,
   futureDateAllowed = false,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   notAllowedDates,
-}: {
-  onChange?: (date?: Date) => void;
-  value?: string;
-  className?: string;
-  futureDateAllowed?: boolean;
-  notAllowedDates?: Date[];
-}) {
-  const [open, setOpen] = React.useState(false);
-  const [date, setDate] = React.useState<Date | undefined>(
-    value ? new Date(value) : new Date()
-  );
-  React.useEffect(() => {
-    if (value) setDate(new Date(value));
+  disabled = false,
+  ...props
+}: DatePickerProps) {
+  // Format value to YYYY-MM-DD for native <input type="date">
+  const formattedValue = React.useMemo(() => {
+    if (!value) return "";
+    if (value instanceof Date) {
+      if (isNaN(value.getTime())) return "";
+      const year = value.getFullYear();
+      const month = String(value.getMonth() + 1).padStart(2, "0");
+      const day = String(value.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+    if (typeof value === "string") {
+      if (value.includes("T")) {
+        return value.split("T")[0];
+      }
+      return value;
+    }
+    return "";
   }, [value]);
+
+  const maxDate = !futureDateAllowed
+    ? new Date().toISOString().split("T")[0]
+    : undefined;
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    if (!val) {
+      if (onChange) onChange(undefined);
+      return;
+    }
+    const [year, month, day] = val.split("-").map(Number);
+    const dateObj = new Date(year, month - 1, day);
+    if (onChange) {
+      onChange(dateObj);
+    }
+  };
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          id="date"
-          className={cn("w-min justify-between font-normal", className)}
-        >
-          {date ? date.toLocaleDateString() : "Select date"}
-          <ChevronDownIcon />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto overflow-hidden p-0" align="start">
-        <Calendar
-          className="z-[99999]"
-          mode="single"
-          selected={date}
-          captionLayout="dropdown"
-          fromYear={1990}
-          toYear={2100}
-          disabled={(d) => {
-            const isFutureBlocked = !futureDateAllowed && d > new Date();
-
-            const isNotAllowed =
-              notAllowedDates?.some((nd) => isSameDay(nd, d)) ?? false;
-
-            return isFutureBlocked || isNotAllowed;
-          }}
-          onSelect={(date) => {
-            setDate(date);
-            setOpen(false);
-            if (onChange) onChange(date);
-          }}
-        />
-      </PopoverContent>
-    </Popover>
+    <Input
+      type="date"
+      value={formattedValue}
+      max={maxDate}
+      disabled={disabled}
+      onChange={handleChange}
+      className={cn(
+        "bg-surface border-border-subtle text-foreground cursor-pointer focus:ring-primary h-10 w-full rounded-xl text-sm font-medium",
+        className
+      )}
+      {...props}
+    />
   );
 }

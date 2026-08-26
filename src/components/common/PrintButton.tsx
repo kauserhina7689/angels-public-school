@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Button, buttonVariants } from "../ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Printer } from "lucide-react";
 import { VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
@@ -15,9 +15,9 @@ function PrintButton(
     <Button
       onClick={() => window.print()}
       {...props}
-      className={cn(props.className, "printButton")}
+      className={cn("printButton", props.className)}
     >
-      <Printer />
+      <Printer className="mr-2 h-4 w-4" />
       {props.children}
     </Button>
   );

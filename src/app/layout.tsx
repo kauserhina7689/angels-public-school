@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
+import { Providers } from "@/providers/Providers";
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -12,12 +13,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // migrateStudentModel();
   return (
     <html lang="en">
       <body className="bg-background w-screen h-svh ">
-        <Toaster position="top-center" />
-        {children}
+        <Providers>
+          <Toaster position="top-center" />
+          {children}
+        </Providers>
       </body>
     </html>
   );

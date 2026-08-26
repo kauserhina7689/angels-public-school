@@ -2,7 +2,6 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 
 import {
   Card,
@@ -30,42 +29,20 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-import { z } from "zod";
-import { toast } from "sonner";
-import { adminLogin } from "@/server/actions/auth/adminlogin";
-import { studentLogin } from "@/server/actions/auth/studentLogin";
 import { useState } from "react";
-
-// 🔁 Changed mobileNumber to number
-export const loginSchema = z.object({
-  mobileNumber: z
-    .number({
-      required_error: "Mobile number is required",
-      invalid_type_error: "Mobile number must be a number",
-    })
-    .min(1000000000, { message: "Mobile number must be 10 digits" })
-    .max(999999999999999, { message: "Invalid mobile number" }),
-  password: z
-    .string()
-    .min(6, { message: "Password must be at least 6 characters" }),
-  userType: z.enum(["school", "student"], {
-    required_error: "Please select user type",
-  }),
-});
-
-export type LoginFormValues = z.infer<typeof loginSchema>;
+import { loginFormSchema, LoginFormValues, useLogin } from "@/features/auth";
 
 export default function LoginForm() {
-  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const login = useLogin();
   const {
     register,
     handleSubmit,
     setError,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(loginFormSchema),
     defaultValues: {
       mobileNumber: 1234567890,
       password: "password",
@@ -73,128 +50,82 @@ export default function LoginForm() {
     },
   });
 
-  const onSubmit = async (data: LoginFormValues) => {
-    const toastId = toast.loading("Logging in to your account");
-
-    try {
-      if (data.userType === "school") {
-        const { success, message, errors } = await adminLogin({
-          mobileNumber: data.mobileNumber,
-          password: data.password,
-        });
-        if (!success) {
-          Object.entries(errors).forEach(([Key, msg]) => {
-            setError(
-              Key as
-                | "mobileNumber"
-                | "password"
-                | "userType"
-                | `root.${string}`
-                | "root",
-              { message: msg }
-            );
-          });
-          toast.error(message, { id: toastId });
-          return;
-        }
-        toast.success(message, { id: toastId });
-        router.refresh();
-      } else {
-        const { success, message, errors } = await studentLogin({
-          mobileNumber: data.mobileNumber,
-          password: data.password,
-        });
-        if (!success) {
-          Object.entries(errors).forEach(([Key, msg]) => {
-            setError(
-              Key as
-                | "mobileNumber"
-                | "password"
-                | "userType"
-                | `root.${string}`
-                | "root",
-              { message: msg }
-            );
-          });
-          toast.error(message, { id: toastId });
-          return;
-        }
-        toast.success(message, { id: toastId });
-        router.refresh();
-      }
-    } catch (error) {
-      console.log(error);
-      toast.error("Something went wrong", { id: toastId });
-    }
+  const onSubmit = (data: LoginFormValues) => {
+    login.mutate(data, {
+      onError: (error) => {
+        error.errors?.forEach((err) =>
+          setError(err.field as keyof LoginFormValues, { message: err.message })
+        );
+      },
+    });
   };
 
   return (
-    <div className="min-h-svh h-svh bg-gradient-to-br from-indigo-200 via-white to-purple-200 p-4">
-      <div className="w-full h-full border flex flex-col md:flex-row items-center">
-        {/* Header */}
-        <div className="text-center mb-4 md:w-1/2">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-3xl mb-4 shadow-lg">
-            <GraduationCap className="w-8 h-8 text-white" />
+    <div className="min-h-screen flex flex-col justify-between bg-background p-4 sm:p-8">
+      <div className="flex-1 flex flex-col md:flex-row items-center justify-center gap-8 max-w-5xl mx-auto w-full my-auto">
+        {/* Branding Section */}
+        <div className="text-center md:text-left md:w-1/2">
+          <div className="inline-flex items-center justify-center w-14 h-14 bg-primary text-primary-foreground rounded-2xl mb-4 shadow-md">
+            <GraduationCap className="w-8 h-8" />
           </div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">EduManage</h1>
-          <p className="text-gray-600">
-            Your complete school management solution
+          <h1 className="text-3xl font-extrabold text-foreground tracking-tight mb-2">
+            EduManage ERP
+          </h1>
+          <p className="text-muted-foreground text-sm max-w-sm">
+            Integrated institution management system for administrators, teachers, and students.
           </p>
         </div>
 
-        <Card className="border-0 max-w-full md:max-w-1/2 md:w-1/2 bg-white/10 backdrop-blur-md">
-          <CardHeader className="space-y-1 pb-6">
-            <CardTitle className="text-2xl font-semibold text-center text-gray-900">
+        {/* Login Card */}
+        <Card className="w-full md:w-1/2 max-w-md shadow-lg border-border-subtle">
+          <CardHeader className="space-y-1 pb-4">
+            <CardTitle className="text-xl font-bold text-center text-foreground">
               Welcome back
             </CardTitle>
-            <CardDescription className="text-center text-gray-600">
-              Sign in to access your dashboard
+            <CardDescription className="text-center text-xs text-muted-foreground">
+              Sign in to your account portal
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="space-y-6">
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <CardContent>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               {/* User Type */}
-              <div className="space-y-2 w-full">
-                <Label
-                  htmlFor="userType"
-                  className="text-sm font-medium text-gray-700 pl-2"
-                >
-                  I am a
+              <div className="space-y-1.5">
+                <Label htmlFor="userType" className="text-xs font-medium text-foreground">
+                  I am logging in as
                 </Label>
                 <Select
                   onValueChange={(value) =>
                     setValue("userType", value as "school" | "student")
                   }
+                  defaultValue="school"
                 >
-                  <SelectTrigger className="h-32 p-4 w-full" size="lg">
+                  <SelectTrigger className="w-full h-11">
                     <SelectValue placeholder="Select your role" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="school" className="py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
-                          <Users className="w-4 h-4 text-indigo-600" />
+                    <SelectItem value="school" className="py-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 bg-primary-subtle rounded-md flex items-center justify-center border border-primary/20">
+                          <Users className="w-4 h-4 text-primary" />
                         </div>
                         <div>
-                          <div className="font-medium">
-                            School Administrator
-                          </div>
-                          <div className="text-sm text-gray-500">
-                            Manage students, teachers & classes
+                          <div className="font-medium text-xs text-foreground">School Administrator</div>
+                          <div className="text-[10px] text-muted-foreground">
+                            Manage institution data & classes
                           </div>
                         </div>
                       </div>
                     </SelectItem>
-                    <SelectItem value="student" className="py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                          <User className="w-4 h-4 text-purple-600" />
+                    <SelectItem value="student" className="py-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 bg-info-subtle rounded-md flex items-center justify-center border border-info-border">
+                          <User className="w-4 h-4 text-info-subtle-foreground" />
                         </div>
                         <div>
-                          <div className="font-medium">Student</div>
-                          <div className="text-sm text-gray-500">
-                            View grades, assignments & attendance
+                          <div className="font-medium text-xs text-foreground">Student</div>
+                          <div className="text-[10px] text-muted-foreground">
+                            View grades, attendance & homework
                           </div>
                         </div>
                       </div>
@@ -202,68 +133,62 @@ export default function LoginForm() {
                   </SelectContent>
                 </Select>
                 {errors.userType && (
-                  <p className="text-red-500 text-sm">
+                  <p className="text-destructive text-xs font-medium">
                     {errors.userType.message}
                   </p>
                 )}
               </div>
 
               {/* Mobile Number */}
-              <div className="space-y-2">
-                <Label
-                  htmlFor="mobileNumber"
-                  className="text-sm font-medium text-gray-700"
-                >
+              <div className="space-y-1.5">
+                <Label htmlFor="mobileNumber" className="text-xs font-medium text-foreground">
                   Mobile Number
                 </Label>
                 <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="mobileNumber"
                     type="number"
-                    placeholder="Enter your mobile number"
+                    placeholder="Enter 10-digit number"
                     {...register("mobileNumber", { valueAsNumber: true })}
-                    className="h-12 pl-10 rounded-xl"
+                    className="pl-9"
                   />
                 </div>
                 {errors.mobileNumber && (
-                  <p className="text-red-500 text-sm">
+                  <p className="text-destructive text-xs font-medium">
                     {errors.mobileNumber.message}
                   </p>
                 )}
               </div>
 
               {/* Password */}
-              <div className="space-y-2">
-                <Label
-                  htmlFor="password"
-                  className="text-sm font-medium text-gray-700"
-                >
+              <div className="space-y-1.5">
+                <Label htmlFor="password" className="text-xs font-medium text-foreground">
                   Password
                 </Label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"
                     {...register("password")}
-                    className="h-12 pl-10 pr-10 rounded-xl"
+                    className="pl-9 pr-9"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? (
-                      <EyeOff className="h-5 w-5" />
+                      <EyeOff className="h-4 w-4" />
                     ) : (
-                      <Eye className="h-5 w-5" />
+                      <Eye className="h-4 w-4" />
                     )}
                   </button>
                 </div>
                 {errors.password && (
-                  <p className="text-red-500 text-sm">
+                  <p className="text-destructive text-xs font-medium">
                     {errors.password.message}
                   </p>
                 )}
@@ -271,18 +196,18 @@ export default function LoginForm() {
 
               <Button
                 type="submit"
-                disabled={isSubmitting}
-                className="w-full h-12 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg"
+                disabled={login.isPending}
+                className="w-full mt-2"
               >
-                {isSubmitting ? "Signing in..." : "Sign in"}
+                {login.isPending ? "Signing in..." : "Sign in to Account"}
               </Button>
             </form>
           </CardContent>
         </Card>
       </div>
 
-      <div className="text-center mt-8 text-sm text-gray-500">
-        <p>© 2024 EduManage. All rights reserved.</p>
+      <div className="text-center text-xs text-muted-foreground py-4 border-t border-border-subtle">
+        <p>© EduManage ERP System. All rights reserved.</p>
       </div>
     </div>
   );

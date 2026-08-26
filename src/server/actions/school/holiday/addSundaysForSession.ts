@@ -1,5 +1,5 @@
 "use server";
-import { HolidayFormData } from "@/components/school/modals/addHolidayDialog";
+import { HolidayFormData } from "@/features/holiday/schema.holiday";
 import { getCurrentSession } from "../session";
 import { Session } from "@/server/DB/models/session";
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -9,106 +8,109 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-
-import { FileText, Calendar } from "lucide-react";
-import { getClasses } from "@/server/actions/school/getClasses";
-import AddAssignmentForm from "../modals/addAssignment";
-import { getAssignments } from "@/server/actions/school/assignment/getAssignmentsServer";
+import { Badge } from "@/components/ui/badge";
+import { FileText, Calendar, Plus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import DeleteAssignmentModal from "../modals/deleteAssignmentModal";
+import { PageHeader } from "@/components/common/page-header";
+import { useModal } from "@/stores/modal.store";
+import { useAssignments } from "@/features/assignment";
 
-interface propsType {
-  classes: Awaited<ReturnType<typeof getClasses>>;
-  assignments: Awaited<ReturnType<typeof getAssignments>>;
-}
-
-export default function AssignmentsPage({ classes, assignments }: propsType) {
-  const formattedClassesMap = useMemo(() => {
-    return classes.reduce<Record<string, (typeof classes)[0]>>((map, cls) => {
-      map[cls._id] = cls;
-      return map;
-    }, {});
-  }, []);
+export default function AssignmentsPage() {
+  const { data: assignments = [] } = useAssignments();
+  const { openModal } = useModal();
 
   return (
-    <div className="p-6 space-y-6 h-full overflow-y-auto w-full overflow-x-hidden">
-      <div className="flex flex-col md:flex-row items-center space-y-2 justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Send Assignments</h1>
-          <p className="text-muted-foreground">
-            Post assignments to a selected class with title, description, and
-            optional file upload
-          </p>
-        </div>
-        <AddAssignmentForm formattedClassesMap={formattedClassesMap} />
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Send Assignments"
+        description="Post assignments to a selected class with title, description, and optional file attachments"
+      >
+        <Button className="w-full md:w-auto" onClick={() => openModal("assignment.create", {})}>
+          <Plus className="w-4 h-4 mr-2" />
+          Send Assignment
+        </Button>
+      </PageHeader>
 
-      <div className="grid gap-6">
-        {assignments.map((group) => (
-          <Card
-            key={group._id}
-            className="rounded-xl shadow-md w-full max-w-full"
-          >
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-lg font-semibold">
-                    {group.class_name}
-                  </CardTitle>
-                  <CardDescription className="flex items-center gap-2 mt-1 text-sm text-gray-500">
-                    <Calendar className="w-4 h-4" />
-                    Posted:
-                    {formatDistanceToNow(new Date(group.date), {
-                      addSuffix: true,
-                    })}
-                  </CardDescription>
-                </div>
-                <DeleteAssignmentModal _id={group._id} />
-              </div>
-            </CardHeader>
-
-            <CardContent className="space-y-4">
-              {group.assignments.map((assignment, i) => (
-                <div
-                  key={i}
-                  className="border rounded-xl p-4 bg-gray-50 flex flex-col gap-3"
-                >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h3 className="text-lg font-medium">
-                        {assignment.title}
-                      </h3>
-                      <p className="text-sm text-gray-600 mt-1">
-                        Subject: {assignment.subject}
-                      </p>
-                    </div>
+      {assignments.length === 0 ? (
+        <Card className="col-span-full min-h-[40vh] border-dashed flex items-center justify-center p-8">
+          <CardContent className="flex flex-col items-center text-muted-foreground text-center p-0">
+            <FileText className="h-10 w-10 mb-3 opacity-40" />
+            <p className="text-base font-medium">No assignments posted yet</p>
+            <p className="text-xs">Click &quot;Send Assignment&quot; to broadcast coursework to a class.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-6">
+          {assignments.map((group) => (
+            <Card key={group._id}>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="text-base font-semibold text-foreground">
+                      {group.class_name}
+                    </CardTitle>
+                    <CardDescription className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
+                      <Calendar className="w-3.5 h-3.5" />
+                      Posted{" "}
+                      {formatDistanceToNow(new Date(group.date), {
+                        addSuffix: true,
+                      })}
+                    </CardDescription>
                   </div>
+                  <Button
+                    variant="soft-destructive"
+                    size="sm"
+                    onClick={() => openModal("assignment.delete", { _id: group._id })}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </CardHeader>
 
-                  <p className="text-gray-700 text-sm">
-                    {assignment.description}
-                  </p>
+              <CardContent className="space-y-4">
+                {group.assignments.map((assignment, i) => (
+                  <div
+                    key={i}
+                    className="border border-border-subtle rounded-xl p-4 bg-surface flex flex-col gap-3"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-base font-medium text-foreground">
+                            {assignment.title}
+                          </h3>
+                          <Badge variant="secondary" className="text-xs">
+                            {assignment.subject}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
 
-                  <div className="flex gap-2">
+                    <p className="text-muted-foreground text-sm">
+                      {assignment.description}
+                    </p>
+
                     {assignment.file?.image_url && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="rounded-xl bg-transparent"
-                        onClick={() =>
-                          window.open(assignment.file.image_url, "_blank")
-                        }
-                      >
-                        <FileText className="w-4 h-4 mr-2" />
-                        View File
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            window.open(assignment.file.image_url, "_blank")
+                          }
+                        >
+                          <FileText className="w-4 h-4 mr-2" />
+                          View File Attachment
+                        </Button>
+                      </div>
                     )}
                   </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                ))}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

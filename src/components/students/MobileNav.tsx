@@ -13,46 +13,40 @@ import {
   Calendar,
   FileText,
   LayoutDashboard,
-  LogOut,
   Menu,
   Trophy,
 } from "lucide-react";
-import { Button } from "../ui/button";
-import { ScrollArea } from "@radix-ui/react-scroll-area";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import NavLink from "../common/NavBarLink";
-import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { LogoutDialog } from "../common/logoutDialog";
 
 const menuItems = [
   {
     title: "Dashboard",
     href: "/student",
     icon: LayoutDashboard,
-    badge: null,
   },
   {
     title: "My Results",
     href: "/student/results",
     icon: Trophy,
-    badge: null,
   },
   {
     title: "Attendance",
     href: "/student/attendance",
     icon: Calendar,
-    badge: "92%",
   },
   {
     title: "Assignments",
     href: "/student/assignments",
     icon: FileText,
-    badge: "3",
   },
   {
     title: "Notifications",
     href: "/student/notifications",
     icon: Bell,
-    badge: "2",
   },
 ];
 
@@ -62,26 +56,29 @@ export function MobileNavStudent() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild className="block sm:hidden">
-        <Menu />
+        <Button variant="outline" size="icon" className="h-9 w-9">
+          <Menu className="h-5 w-5" />
+        </Button>
       </SheetTrigger>
-      <SheetContent side="left">
-        <SheetHeader>
-          <SheetTitle>Student name</SheetTitle>
-          <SheetDescription>Class-5</SheetDescription>
+      <SheetContent side="left" className="w-64 p-0 flex flex-col">
+        <SheetHeader className="p-4 border-b border-border-subtle text-left">
+          <SheetTitle className="text-base font-semibold">Student Portal</SheetTitle>
+          <SheetDescription className="text-xs">Navigation Menu</SheetDescription>
         </SheetHeader>
         <ScrollArea className="flex-1 px-3 py-4">
-          <nav className="space-y-2 flex flex-col ">
+          <nav className="space-y-1.5 flex flex-col">
             {menuItems.map((item) => {
               return (
-                <Button key={item.href} variant={"ghost"} asChild>
+                <Button key={item.href} variant="ghost" asChild>
                   <NavLink
+                    onClick={() => setOpen(false)}
                     href={item.href}
-                    activeClassname="text-primary border border-primary bg-primary/10"
-                    classname="w-full px-3 py-2 hover:bg-primary/10 text-gray-600 hover:text-primary h-11 duration-200 hover:border transition-all hover:border-primary rounded-sm flex text-sm items-center gap-2"
+                    activeClassname="text-primary bg-primary-subtle font-medium border border-primary/20"
+                    classname="w-full px-3 py-2 text-muted-foreground hover:text-foreground hover:bg-surface h-10 rounded-lg flex text-sm items-center gap-2.5 transition-colors"
                   >
                     <>
-                      <item.icon className="h-5 aspect-square" />{" "}
-                      <p>{item.title}</p>
+                      <item.icon className="h-4 w-4 shrink-0" />
+                      <span>{item.title}</span>
                     </>
                   </NavLink>
                 </Button>
@@ -89,16 +86,9 @@ export function MobileNavStudent() {
             })}
           </nav>
         </ScrollArea>
-        <SheetFooter>
-          <Button
-            variant="ghost"
-            // onClick={handleLogout}
-            className={cn(
-              "w-full justify-start h-11 px-3 rounded-lg text-red-600 hover:bg-red-50 hover:text-red-700"
-            )}
-          >
-            <LogOut className={cn("h-5 w-5", "mr-3")} /> Logout
-          </Button>
+        <SheetFooter className="p-3 border-t border-border-subtle">
+          {/* Fixed Bug #7: Wire LogoutDialog */}
+          <LogoutDialog />
         </SheetFooter>
       </SheetContent>
     </Sheet>

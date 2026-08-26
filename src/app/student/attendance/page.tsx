@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/common/page-header";
 import { Calendar, Check, X, CalendarDays, List } from "lucide-react";
 import {
   Select,
@@ -64,67 +65,13 @@ export default function StudentAttendancePage() {
     totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : 0;
 
   return (
-    <div className="p-6 space-y-6 overflow-y-auto h-full">
-      <div>
-        <h1 className="text-3xl font-bold">My Attendance</h1>
-        <p className="text-muted-foreground">
-          View your daily attendance by month
-        </p>
-      </div>
-
-      {/* Stat Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-        <Card className="rounded-xl">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Attendance Rate</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-green-600">
-              {attendancePercentage}%
-            </div>
-            <p className="text-sm text-muted-foreground">This month</p>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-xl">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Present Days</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-green-600">
-              {presentDays}
-            </div>
-            <p className="text-sm text-muted-foreground">Days attended</p>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-xl">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Absent Days</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-red-600">{absentDays}</div>
-            <p className="text-sm text-muted-foreground">Days missed</p>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-xl">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Total Days</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-blue-600">{totalDays}</div>
-            <p className="text-sm text-muted-foreground">School days</p>
-          </CardContent>
-        </Card>
-      </div>
-      {/* place month selection here  */}
-
-      {/* place month selection here */}
-      <div className="flex items-center p-1 justify-between">
-        <p>Select Month</p>
+    <div className="space-y-6">
+      <PageHeader
+        title="My Attendance"
+        description="View your daily attendance history by month"
+      >
         <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-          <SelectTrigger className="w-44 rounded-xl">
+          <SelectTrigger className="w-48">
             <SelectValue placeholder="Select Month" />
           </SelectTrigger>
           <SelectContent>
@@ -138,80 +85,101 @@ export default function StudentAttendancePage() {
             ))}
           </SelectContent>
         </Select>
+      </PageHeader>
+
+      {/* Stat Cards - Compact on mobile */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
+        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
+          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
+            Attendance Rate
+          </div>
+          <div className="text-lg sm:text-2xl font-bold text-primary">
+            {attendancePercentage}%
+          </div>
+          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">This month</p>
+        </Card>
+
+        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
+          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
+            Present Days
+          </div>
+          <div className="text-lg sm:text-2xl font-bold text-success-subtle-foreground">
+            {presentDays}
+          </div>
+          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">Days attended</p>
+        </Card>
+
+        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
+          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
+            Absent Days
+          </div>
+          <div className="text-lg sm:text-2xl font-bold text-destructive">
+            {absentDays}
+          </div>
+          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">Days missed</p>
+        </Card>
+
+        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
+          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
+            Total Days
+          </div>
+          <div className="text-lg sm:text-2xl font-bold text-foreground">
+            {totalDays}
+          </div>
+          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">Academic sessions</p>
+        </Card>
       </div>
 
       {/* Attendance Card */}
-      <Card className="rounded-xl">
-        <CardHeader className="space-y-4">
-          {/* Top Section: Title & Month Selector */}
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-3">
-              <Calendar className="w-5 h-5 text-blue-600" />
-              <div>
-                <CardTitle>Attendance Record</CardTitle>
-                <CardDescription>
-                  Records for{" "}
-                  {new Date(selectedMonth + "-01").toLocaleString("default", {
-                    month: "long",
-                    year: "numeric",
-                  })}
-                </CardDescription>
-              </div>
+      <Card>
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border-subtle pb-4">
+          <div className="flex items-center gap-3">
+            <Calendar className="w-5 h-5 text-primary" />
+            <div>
+              <CardTitle className="text-base font-semibold">Attendance Log</CardTitle>
+              <CardDescription className="text-xs">
+                {new Date(selectedMonth + "-01").toLocaleString("default", {
+                  month: "long",
+                  year: "numeric",
+                })}
+              </CardDescription>
             </div>
-            {/* <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-              <SelectTrigger className="w-44 rounded-xl">
-                <SelectValue placeholder="Select Month" />
-              </SelectTrigger>
-              <SelectContent>
-                {monthsAvailable.map((month) => (
-                  <SelectItem key={month} value={month}>
-                    {new Date(month + "-01").toLocaleString("default", {
-                      month: "long",
-                      year: "numeric",
-                    })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select> */}
           </div>
 
-          {/* View Toggle */}
-          <div className="flex gap-2 justify-end">
+          <div className="flex gap-2">
             <Button
               variant={viewMode === "list" ? "default" : "outline"}
               size="sm"
               onClick={() => setViewMode("list")}
-              className="rounded-xl"
             >
-              <List className="w-4 h-4 mr-2" />
-              List View
+              <List className="w-4 h-4 mr-1" />
+              List
             </Button>
             <Button
               variant={viewMode === "calendar" ? "default" : "outline"}
               size="sm"
               onClick={() => setViewMode("calendar")}
-              className="rounded-xl"
             >
-              <CalendarDays className="w-4 h-4 mr-2" />
-              Calendar View
+              <CalendarDays className="w-4 h-4 mr-1" />
+              Calendar
             </Button>
           </div>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="pt-4">
           {viewMode === "list" ? (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {filteredAttendance.length === 0 ? (
-                <p className="text-muted-foreground">
-                  No attendance data for this month.
+                <p className="text-sm text-muted-foreground text-center py-6">
+                  No attendance record for this month.
                 </p>
               ) : (
                 filteredAttendance.map((record, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between p-4 rounded-xl bg-gray-50"
+                    className="flex items-center justify-between p-3 rounded-lg bg-surface border border-border-subtle"
                   >
-                    <p className="font-medium">
+                    <p className="font-medium text-sm text-foreground">
                       {new Date(record.date).toLocaleDateString("en-US", {
                         weekday: "long",
                         year: "numeric",
@@ -220,12 +188,7 @@ export default function StudentAttendancePage() {
                       })}
                     </p>
                     <Badge
-                      variant="outline"
-                      className={`rounded-xl ${
-                        record.status === "present"
-                          ? "bg-green-50 text-green-700 border-green-200"
-                          : "bg-red-50 text-red-700 border-red-200"
-                      }`}
+                      variant={record.status === "present" ? "present" : "absent"}
                     >
                       {record.status === "present" ? (
                         <>
@@ -248,17 +211,17 @@ export default function StudentAttendancePage() {
               {filteredAttendance.map((record, index) => (
                 <div
                   key={index}
-                  className={`p-3 rounded-xl text-center text-sm ${
+                  className={`p-3 rounded-lg text-center text-sm border ${
                     record.status === "present"
-                      ? "bg-green-100 text-green-800"
-                      : "bg-red-100 text-red-800"
+                      ? "bg-success-subtle text-success-subtle-foreground border-success-border"
+                      : "bg-destructive-subtle text-destructive-subtle-foreground border-destructive-border"
                   }`}
                 >
-                  <div className="font-medium">
+                  <div className="font-semibold">
                     {new Date(record.date).getDate()}
                   </div>
-                  <div className="text-xs">
-                    {record.status === "present" ? "P" : "A"}
+                  <div className="text-[10px] font-medium uppercase mt-0.5">
+                    {record.status === "present" ? "Present" : "Absent"}
                   </div>
                 </div>
               ))}

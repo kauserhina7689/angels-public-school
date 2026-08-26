@@ -1,4 +1,3 @@
-import { assignmentFormType } from "@/components/school/modals/addAssignment";
 import { Types } from "mongoose";
 
 export interface studentType {
@@ -26,7 +25,14 @@ export interface marksType {
   absent: boolean;
 }
 
-export interface asssignmentType extends assignmentFormType {
+export interface asssignmentType {
+  class_id: string;
+  assignments: {
+    title: string;
+    description: string;
+    subject: string;
+    file: { image_public_id: string; image_url: string };
+  }[];
   date: Date;
   session_id: string;
 }

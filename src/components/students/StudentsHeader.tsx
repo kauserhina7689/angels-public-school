@@ -1,74 +1,51 @@
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { LogOut } from "lucide-react";
+"use client";
+
 import React from "react";
-import { Button } from "../ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { usePathname } from "next/navigation";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import { MobileNavStudent } from "./MobileNav";
 
-function StudentsHeader() {
+const studentPathMap: Record<string, string> = {
+  "/student": "Dashboard",
+  "/student/results": "My Results",
+  "/student/attendance": "Attendance",
+  "/student/assignments": "Assignments",
+  "/student/notifications": "Notifications",
+};
+
+export default function StudentsHeader() {
+  const pathname = usePathname();
+  const currentTitle = studentPathMap[pathname] || "Portal";
+
   return (
-    <header className=" shrink-0 flex h-16 items-center gap-4 px-4 lg:px-6">
+    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border-subtle bg-card px-4 sticky top-0 z-20">
+      <SidebarTrigger className="-ml-1" />
       <MobileNavStudent />
-      {/* Title */}
-      <div className="flex-1">
-        <h1 className="text-lg font-semibold text-gray-900 lg:text-xl">
-          Welcome, Student name!
-        </h1>
-        {/* {subtitle && ( */}
-        <p className="text-sm text-gray-500 hidden sm:block">
-          Class 12, RN - 7
-        </p>
-        {/* )} */}
-      </div>
-      {/* Actions */}
-      <div className="flex items-center gap-2">
-        {/* Profile Menu */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="relative h-9 w-9 rounded-full ">
-              <Avatar className="h-8 w-8 ">
-                <AvatarImage src="/placeholder.svg?height=32&width=32" />
-                <AvatarFallback className=" text-white text-sm bg-gradient-to-r from-indigo-600 to-purple-600">
-                  JS
-                </AvatarFallback>
-              </Avatar>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-56" align="end" forceMount>
-            <DropdownMenuLabel className="font-normal">
-              <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">John Smith</p>
-                <p className="text-xs leading-none text-muted-foreground">
-                  john@school.com
-                </p>
-              </div>
-            </DropdownMenuLabel>
-            {/* <DropdownMenuSeparator /> */}
-            {/* <DropdownMenuItem>
-                       <User className="mr-2 h-4 w-4" />
-                       Profile
-                     </DropdownMenuItem>
-                     <DropdownMenuItem>
-                       <Settings className="mr-2 h-4 w-4" />
-                       Settings
-                     </DropdownMenuItem> */}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-red-600">
-              <LogOut className="mr-2 h-4 w-4" />
-              Sign out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      <Separator orientation="vertical" className="mr-2 h-4 hidden sm:block bg-border-subtle" />
+      <Breadcrumb className="hidden sm:block">
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink href="/student" className="text-muted-foreground hover:text-foreground text-xs font-medium">
+              Student
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage className="text-xs font-semibold text-foreground">
+              {currentTitle}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
     </header>
   );
 }
-
-export default StudentsHeader;

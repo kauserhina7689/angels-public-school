@@ -1,5 +1,5 @@
 import { StudentSidebar } from "@/components/students/sidebar";
-import StudentsHeader from "@/components/students/StudentsHeader";
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { authenticateUser } from "@/server/actions/auth";
 import { redirect } from "next/navigation";
 import type React from "react";
@@ -14,12 +14,18 @@ export default async function StudentLayout({
   if (isAuthenticated.role === "school") redirect("/school");
 
   return (
-    <div className="h-full w-full max-h-svh flex flex-col">
-      <StudentsHeader />
-      <section className="grow border flex overflow-hidden">
-        <StudentSidebar />
-        <main className="h-full overflow-hidden grow">{children}</main>
-      </section>
-    </div>
+    <SidebarProvider>
+      <StudentSidebar
+        user={{
+          name: "Student Account",
+          email: "student@schoolerp.com",
+        }}
+      />
+      <SidebarInset className="min-w-0 max-w-full">
+        <div className="flex-1 p-4 md:px-6 md:py-5 lg:px-8 lg:py-6">
+          {children}
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

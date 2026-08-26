@@ -13,6 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/common/page-header";
 import { BookOpen } from "lucide-react";
 
 const marksData = [
@@ -66,15 +68,6 @@ const marksData = [
   },
 ];
 
-// const examTypes = [
-//   "Unit Test 1",
-//   "Unit Test 2",
-//   "Unit Test 3",
-//   "Unit Test 4",
-//   "Half-Yearly Exam",
-//   "Final Exam",
-// ];
-
 export default function StudentMarksPage() {
   const groupedMarks = marksData.reduce((acc, mark) => {
     if (!acc[mark.examType]) acc[mark.examType] = [];
@@ -90,67 +83,49 @@ export default function StudentMarksPage() {
     totalMaxMarks > 0 ? Math.round((totalMarks / totalMaxMarks) * 100) : 0;
 
   return (
-    <div className="p-6 space-y-6 h-full overflow-y-auto">
-      <div>
-        <h1 className="text-3xl font-bold">My Marks</h1>
-        <p className="text-muted-foreground">
-          View your marks for each subject and exam
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="My Marks & Performance"
+        description="View examination marks and subject-wise grades"
+      />
 
-      <div className="grid grid-cols-2 gap-6">
-        <Card className="rounded-xl">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Overall Percentage</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-blue-600">
-              {overallPercentage}%
-            </div>
-          </CardContent>
+      {/* Quick Stats - Compact on mobile */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-4">
+        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
+          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
+            Overall Percentage
+          </div>
+          <div className="text-lg sm:text-2xl font-bold text-primary">
+            {overallPercentage}%
+          </div>
+          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">Cumulative average</p>
         </Card>
 
-        <Card className="rounded-xl">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Total Marks</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-green-600">
-              {totalMarks}
-            </div>
-            <p className="text-sm text-muted-foreground">/ {totalMaxMarks}</p>
-          </CardContent>
+        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
+          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
+            Total Marks Earned
+          </div>
+          <div className="text-lg sm:text-2xl font-bold text-success-subtle-foreground">
+            {totalMarks}{" "}
+            <span className="text-xs font-normal text-muted-foreground">/ {totalMaxMarks}</span>
+          </div>
+          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">Scored across exams</p>
         </Card>
       </div>
 
-      <Card className="rounded-xl">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <BookOpen className="w-5 h-5 text-blue-600" />
-              <div>
-                <CardTitle>My Results</CardTitle>
-                <CardDescription>
-                  Exam-wise breakdown of subject marks
-                </CardDescription>
-              </div>
+      <Card>
+        <CardHeader className="border-b border-border-subtle pb-4">
+          <div className="flex items-center gap-3">
+            <BookOpen className="w-5 h-5 text-primary" />
+            <div>
+              <CardTitle className="text-base font-semibold">Academic Scorecard</CardTitle>
+              <CardDescription className="text-xs">
+                Exam-wise breakdown of subject scores
+              </CardDescription>
             </div>
-            {/* <Select value={selectedExam} onValueChange={setSelectedExam}>
-              <SelectTrigger className="w-48 rounded-xl">
-                <SelectValue placeholder="Select Exam" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Exams</SelectItem>
-                {examTypes.map((exam) => (
-                  <SelectItem key={exam} value={exam}>
-                    {exam}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select> */}
           </div>
         </CardHeader>
-        <CardContent className="space-y-10">
+        <CardContent className="pt-6 space-y-8">
           {visibleExamTypes.map((examType) => {
             const entries = groupedMarks[examType] || [];
             if (entries.length === 0) return null;
@@ -159,52 +134,57 @@ export default function StudentMarksPage() {
             const examMax = entries.reduce((sum, m) => sum + m.maxMarks, 0);
 
             return (
-              <div key={examType}>
-                <h2 className="text-xl font-semibold mb-2 text-blue-700">
-                  {examType}
-                </h2>
+              <div key={examType} className="space-y-3">
+                <div className="flex items-center justify-between border-b border-border-subtle pb-2">
+                  <h2 className="text-base font-semibold text-foreground">
+                    {examType}
+                  </h2>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Total: {examTotal}/{examMax} ({Math.round((examTotal / examMax) * 100)}%)
+                  </span>
+                </div>
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Subject</TableHead>
-                      <TableHead>Marks</TableHead>
-                      <TableHead>Max</TableHead>
+                      <TableHead className="w-20">Marks</TableHead>
+                      <TableHead className="w-20">Max</TableHead>
                       <TableHead>Percentage</TableHead>
-                      <TableHead>Remark</TableHead>
+                      <TableHead className="text-right">Grade</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {entries.map((mark) => (
                       <TableRow key={mark.id}>
-                        <TableCell className="font-medium">
+                        <TableCell className="font-medium text-foreground">
                           {mark.subject}
                         </TableCell>
-                        <TableCell>{mark.marks}</TableCell>
-                        <TableCell>{mark.maxMarks}</TableCell>
+                        <TableCell className="font-mono">{mark.marks}</TableCell>
+                        <TableCell className="font-mono text-muted-foreground">{mark.maxMarks}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <div className="w-16 bg-gray-200 rounded-full hidden sm:block h-2">
+                            <div className="w-24 bg-surface border border-border-subtle rounded-full hidden sm:block h-2 overflow-hidden">
                               <div
-                                className="bg-blue-600 h-2 rounded-full"
+                                className="bg-primary h-full rounded-full"
                                 style={{ width: `${mark.percentage}%` }}
                               />
                             </div>
-                            <span className="text-sm font-medium">
+                            <span className="text-xs font-medium">
                               {mark.percentage}%
                             </span>
                           </div>
                         </TableCell>
-                        <TableCell>
-                          <span
-                            className={`px-2 py-1 rounded-xl text-xs font-medium ${
+                        <TableCell className="text-right">
+                          <Badge
+                            variant={
                               mark.percentage >= 90
-                                ? "bg-green-100 text-green-800"
+                                ? "gold"
                                 : mark.percentage >= 80
-                                ? "bg-blue-100 text-blue-800"
+                                ? "present"
                                 : mark.percentage >= 70
-                                ? "bg-yellow-100 text-yellow-800"
-                                : "bg-red-100 text-red-800"
-                            }`}
+                                ? "pending"
+                                : "absent"
+                            }
                           >
                             {mark.percentage >= 90
                               ? "Excellent"
@@ -213,27 +193,12 @@ export default function StudentMarksPage() {
                               : mark.percentage >= 70
                               ? "Average"
                               : "Needs Improvement"}
-                          </span>
+                          </Badge>
                         </TableCell>
                       </TableRow>
                     ))}
-                    <TableRow>
-                      <TableCell colSpan={5}></TableCell>
-                    </TableRow>
                   </TableBody>
                 </Table>
-                <div className="flex justify-between sm:justify-end space-x-3 text-sm font-semibold text-muted-foreground mt-2">
-                  <p> Total:</p>{" "}
-                  <p className="text-card-foreground">
-                    {examTotal}/{examMax}
-                  </p>
-                </div>
-                <div className="flex justify-between sm:justify-end space-x-3 text-sm font-semibold text-muted-foreground">
-                  <p>Percentage:</p>{" "}
-                  <p className="text-card-foreground">
-                    {(examTotal / examMax) * 100} %
-                  </p>
-                </div>
               </div>
             );
           })}

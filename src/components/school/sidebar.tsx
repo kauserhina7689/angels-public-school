@@ -1,6 +1,21 @@
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
+"use client";
+
+import * as React from "react";
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarRail,
+} from "@/components/ui/sidebar";
 import {
   LayoutDashboard,
   Calendar,
@@ -12,94 +27,153 @@ import {
   Calendar1Icon,
 } from "lucide-react";
 import NavLink from "../common/NavBarLink";
-import { LogoutDialog } from "../common/logoutDialog";
+import { SessionSwitcher } from "./session-switcher";
+import { NavUser } from "./nav-user";
+import { useSessionStore } from "@/stores/session.store";
 
-export const menuItems = [
+export const menuGroups = [
   {
-    title: "Dashboard",
-    href: "/school",
-    icon: LayoutDashboard,
+    label: "Main Menu",
+    items: [
+      {
+        title: "Dashboard",
+        href: "/school",
+        icon: LayoutDashboard,
+      },
+      {
+        title: "Sessions",
+        href: "/school/sessions",
+        icon: Calendar,
+      },
+    ],
   },
   {
-    title: "Sessions",
-    href: "/school/sessions",
-    icon: Calendar,
+    label: "Management",
+    items: [
+      {
+        title: "Students",
+        href: "/school/students",
+        icon: Users,
+      },
+      {
+        title: "Classes",
+        href: "/school/classes",
+        icon: NotebookPen,
+      },
+      {
+        title: "Attendance",
+        href: "/school/attendance",
+        icon: ClipboardCheck,
+      },
+      {
+        title: "Holidays",
+        href: "/school/holidays",
+        icon: Calendar1Icon,
+      },
+    ],
   },
   {
-    title: "Students",
-    href: "/school/students",
-    icon: Users,
-  },
-  {
-    title: "Classes",
-    href: "/school/classes",
-    icon: NotebookPen,
-  },
-  {
-    title: "Attendance",
-    href: "/school/attendance",
-    icon: ClipboardCheck,
-  },
-  {
-    title: "Holidays",
-    href: "/school/holidays",
-    icon: Calendar1Icon,
-  },
-  {
-    title: "Marks",
-    href: "/school/marks",
-    icon: BookOpen,
-  },
-  {
-    title: "Assignments",
-    href: "/school/assignments",
-    icon: FileText,
-  },
-  {
-    title: "Results",
-    href: "/school/result",
-    icon: FileText,
+    label: "Academics",
+    items: [
+      {
+        title: "Marks",
+        href: "/school/marks",
+        icon: BookOpen,
+      },
+      {
+        title: "Assignments",
+        href: "/school/assignments",
+        icon: FileText,
+      },
+      {
+        title: "Results",
+        href: "/school/result",
+        icon: FileText,
+      },
+    ],
   },
 ];
 
-interface StudentSidebarProps {
-  className?: string;
+interface SchoolSidebarProps {
+  sessions?: {
+    _id: string;
+    name: string;
+    startDate: string;
+    endDate: string;
+  }[];
+  currentSessionId?: string;
+  user?: {
+    name: string;
+    email: string;
+    avatar?: string;
+  };
 }
 
-export function SchoolSidebar({ className }: StudentSidebarProps) {
-  return (
-    <aside
-      className={cn(
-        " flex-col h-full bg-white border-r border-gray-200 w-44 hidden sm:flex",
-        className,
-      )}
-    >
-      {/* Navigation */}
-      <ScrollArea className="flex-1 px-3 py-4">
-        <nav className="space-y-2 flex flex-col ">
-          {menuItems.map((item) => {
-            return (
-              <Button key={item.href} variant={"ghost"} asChild>
-                <NavLink
-                  href={item.href}
-                  activeClassname="text-primary border border-primary bg-primary/10"
-                  classname="w-full px-3 py-2 hover:bg-primary/10 text-gray-600 hover:text-primary h-11 duration-200 hover:border transition-all hover:border-primary rounded-sm flex text-sm items-center gap-2"
-                >
-                  <>
-                    <item.icon className="h-5 aspect-square" />{" "}
-                    <p>{item.title}</p>
-                  </>
-                </NavLink>
-              </Button>
-            );
-          })}
-        </nav>
-      </ScrollArea>
+export function SchoolSidebar({
+  sessions = [],
+  currentSessionId,
+  user = {
+    name: "School Administrator",
+    email: "admin@schoolerp.com",
+  },
+}: SchoolSidebarProps) {
+  const pathname = usePathname();
+  const hydrate = useSessionStore((s) => s.hydrate);
 
-      {/* Footer */}
-      <div className="p-3 border-t border-gray-200">
-        <LogoutDialog />
-      </div>
-    </aside>
+  useEffect(() => {
+    hydrate(sessions, currentSessionId);
+  }, [hydrate, sessions, currentSessionId]);
+
+  return (
+    <Sidebar collapsible="icon" className="border-r border-border-subtle bg-card">
+      <SidebarHeader className="p-2">
+        <SessionSwitcher />
+      </SidebarHeader>
+
+      <SidebarContent className="px-2">
+        {menuGroups.map((group) => (
+          <SidebarGroup key={group.label} className="py-1">
+            <SidebarGroupLabel className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider px-2">
+              {group.label}
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item) => {
+                  const isActive = pathname === item.href;
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive}
+                        tooltip={item.title}
+                      >
+                        <NavLink
+                          href={item.href}
+                          activeClassname="text-primary bg-primary-subtle font-semibold border border-primary/20"
+                          classname="flex items-center gap-3 w-full px-2.5 py-2 text-muted-foreground hover:text-foreground hover:bg-surface rounded-lg text-sm transition-colors"
+                        >
+                          <>
+                            <item.icon className="h-4 w-4 shrink-0" />
+                            <span className="truncate group-data-[collapsible=icon]:hidden">
+                              {item.title}
+                            </span>
+                          </>
+                        </NavLink>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+
+      <SidebarFooter className="p-2 border-t border-border-subtle">
+        <NavUser user={user} />
+      </SidebarFooter>
+
+      <SidebarRail />
+    </Sidebar>
   );
 }

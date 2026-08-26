@@ -6,9 +6,10 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/common/page-header";
 import { FileText, Download, Calendar } from "lucide-react";
 
-// 🧠 New grouped format
 const dailyHomework = [
   {
     date: "2024-01-15",
@@ -52,58 +53,68 @@ const dailyHomework = [
 
 export default function StudentAssignmentsPage() {
   return (
-    <div className="p-6 space-y-8 overflow-y-auto h-full">
-      <div>
-        <h1 className="text-3xl font-bold">Daily Homework</h1>
-        <p className="text-muted-foreground">
-          Review homework assigned for each subject by date
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Daily Coursework"
+        description="Review homework and assignments assigned by date"
+      />
 
-      {dailyHomework.map(({ date, homework }) => (
-        <Card key={date} className="rounded-xl">
-          <CardHeader className="border-b">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-muted-foreground" />
-              <CardTitle className="text-lg">
-                {new Date(date).toLocaleDateString()}
-              </CardTitle>
-            </div>
-            <CardDescription>
-              {homework.length} subject{homework.length > 1 ? "s" : ""} assigned
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-6">
-            {homework.map((task, index) => (
-              <div
-                key={index}
-                className="flex items-start justify-between gap-4 bg-muted/30 p-4 rounded-lg"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-blue-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-base">
-                      {task.subject}: {task.title}
-                    </h3>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {task.description}
-                    </p>
-                  </div>
-                </div>
-                {task.hasFile && (
-                  <Button variant="outline" size="sm" className="mt-2">
-                    <Download className="w-4 h-4 mr-1" />
-                    File
-                  </Button>
-                )}
+      <div className="space-y-6">
+        {dailyHomework.map(({ date, homework }) => (
+          <Card key={date}>
+            <CardHeader className="border-b border-border-subtle pb-3">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-primary" />
+                <CardTitle className="text-base font-semibold text-foreground">
+                  {new Date(date).toLocaleDateString("en-US", {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </CardTitle>
               </div>
-            ))}
-          </CardContent>
-        </Card>
-      ))}
+              <CardDescription className="text-xs">
+                {homework.length} subject{homework.length > 1 ? "s" : ""} assigned
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="pt-4 space-y-3">
+              {homework.map((task, index) => (
+                <div
+                  key={index}
+                  className="flex items-start justify-between gap-4 bg-surface p-4 rounded-xl border border-border-subtle"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 bg-primary-subtle rounded-lg flex items-center justify-center border border-primary/20 shrink-0">
+                      <FileText className="w-4 h-4 text-primary" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-semibold text-sm text-foreground">
+                          {task.title}
+                        </h3>
+                        <Badge variant="secondary" className="text-xs">
+                          {task.subject}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {task.description}
+                      </p>
+                    </div>
+                  </div>
+                  {task.hasFile && (
+                    <Button variant="outline" size="sm" className="shrink-0">
+                      <Download className="w-3.5 h-3.5 mr-1" />
+                      Attachment
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }

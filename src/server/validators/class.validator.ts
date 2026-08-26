@@ -1,0 +1,22 @@
+import { z } from "zod";
+
+export const subjectInputSchema = z.object({
+  name: z.string().min(1, "Subject name is required"),
+  _id: z.string().min(1, "Subject name is required"),
+});
+
+export const classInputSchema = z.object({
+  class_name: z.string().min(2, "Please enter a valid class name (e.g. 10A)"),
+  subjects: z
+    .array(subjectInputSchema)
+    .min(1, "Please add at least one subject to this class")
+    .refine(
+      (subjects) => {
+        const names = subjects.map((s) => s.name.trim().toLowerCase());
+        return new Set(names).size === names.length;
+      },
+      { message: "Subject names must be unique", path: ["subjects"] }
+    ),
+});
+
+export type ClassInput = z.infer<typeof classInputSchema>;
