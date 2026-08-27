@@ -25,6 +25,7 @@ import {
   NotebookPen,
   ClipboardCheck,
   Calendar1Icon,
+  ScrollText,
 } from "lucide-react";
 import NavLink from "../common/NavBarLink";
 import { SessionSwitcher } from "./session-switcher";
@@ -89,6 +90,11 @@ export const menuGroups = [
         title: "Results",
         href: "/school/result",
         icon: FileText,
+      },
+      {
+        title: "Tabulation",
+        href: "/school/tabulation",
+        icon: ScrollText,
       },
     ],
   },

@@ -1,6 +1,6 @@
 import { api } from "@/lib/axios";
 import { ApiSuccess } from "@/types/api";
-import { StudentProfile } from "./types.student";
+import { StudentProfile, StudentDirectoryItem } from "./types.student";
 import { StudentFormData } from "./schema.student";
 
 function toFormData(data: Omit<StudentFormData, "_id">, extra?: Record<string, string>) {
@@ -11,6 +11,10 @@ function toFormData(data: Omit<StudentFormData, "_id">, extra?: Record<string, s
     form.set("file", file);
   }
   return form;
+}
+
+export async function listStudents(): Promise<ApiSuccess<StudentDirectoryItem[]>> {
+  return api.get("/students");
 }
 
 export async function getStudent(id: string): Promise<ApiSuccess<StudentProfile>> {
@@ -31,4 +35,8 @@ export async function updateStudent(
   return api.patch(`/students/${id}`, toFormData(data, { oldClassId }), {
     headers: { "Content-Type": "multipart/form-data" },
   });
+}
+
+export async function deleteStudent(id: string): Promise<ApiSuccess<null>> {
+  return api.delete(`/students/${id}`);
 }

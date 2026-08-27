@@ -1,14 +1,16 @@
 import { z } from "zod";
 
-const attendanceRecordSchema = z.object({
+export const attendanceStatusSchema = z.enum(["present", "absent", "leave"]);
+
+export const attendanceItemSchema = z.object({
   student_id: z.string().min(1),
   class_id: z.string().min(1),
+  date: z.string().min(1),
+  status: attendanceStatusSchema,
 });
 
 export const markAttendanceSchema = z.object({
-  absentStudents: z.array(attendanceRecordSchema),
-  presentStudents: z.array(attendanceRecordSchema),
-  date: z.string().optional(),
+  records: z.array(attendanceItemSchema).default([]),
 });
 
 export type MarkAttendanceData = z.infer<typeof markAttendanceSchema>;

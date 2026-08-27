@@ -23,3 +23,7 @@ export async function updateHoliday(
 export async function deleteHoliday(id: string): Promise<ApiSuccess<null>> {
   return api.delete(`/holidays/${id}`);
 }
+
+export async function markSundays(): Promise<ApiSuccess<{ count: number }>> {
+  return api.post("/holidays/sundays");
+}

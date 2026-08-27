@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Upload, X, Plus, Trash2 } from "lucide-react";
@@ -46,10 +46,12 @@ export function AssignmentFormModal() {
   const createAssignment = useCreateAssignment();
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
 
-  const formattedClassesMap = classes.reduce<Record<string, (typeof classes)[0]>>((map, cls) => {
-    map[cls._id] = cls;
-    return map;
-  }, {});
+  const formattedClassesMap = useMemo(() => {
+    return classes.reduce<Record<string, (typeof classes)[0]>>((map, cls) => {
+      map[cls._id] = cls;
+      return map;
+    }, {});
+  }, [classes]);
 
   const form = useForm<AssignmentFormData>({
     resolver: zodResolver(assignmentFormSchema),
@@ -156,7 +158,7 @@ export function AssignmentFormModal() {
             Post an assignment to a selected class.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           <Form {...form}>
             <div className="space-y-4">
               <FormField

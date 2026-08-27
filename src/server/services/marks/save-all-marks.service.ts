@@ -1,10 +1,10 @@
 import mongoose from "mongoose";
-import { examMaxMarks } from "@/lib/utils";
+import { getExamMaxMarks } from "@/config/exams.config";
 import { MarksModel } from "@/server/DB/models/marks";
 import { SaveAllMarksInput } from "@/server/validators/marks.validator";
 
 export async function saveAllMarksService(input: SaveAllMarksInput): Promise<void> {
-  const max = examMaxMarks[input.examType];
+  const max = getExamMaxMarks(input.examType);
   const session = await mongoose.startSession();
   try {
     session.startTransaction();

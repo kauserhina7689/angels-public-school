@@ -2,11 +2,12 @@
 
 import React, { useState } from "react";
 import { studentResultType } from "@/types/school";
-import { examTypes as EXAM_CONFIG } from "@/lib/utils";
+import { getExamsForCategory, getGradeFromPercentage, getExamLabel } from "@/config/exams.config";
 import Image from "next/image";
 
 interface Props {
   student: studentResultType;
+  classCategory?: string;
 }
 
 interface SubjectTotals {
@@ -27,39 +28,24 @@ interface AttendanceData {
   percentage: string;
 }
 
-const StudentReportCard: React.FC<Props> = ({ student }) => {
+const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
   // State for editable attendance
-  const [attendance, setAttendance] = useState<AttendanceData>({
-    totalWorkingDays: 194,
-    daysPresent: 165,
-    percentage: ((165 / 180) * 100).toFixed(1),
-  });
+  
 
   // State for remarks
   const [remarks, setRemarks] = useState<string>(
     "Good academic performance. Shows consistent effort and improvement.",
   );
-  const [isEditingAttendance, setIsEditingAttendance] = useState(false);
+  
   const [isEditingRemarks, setIsEditingRemarks] = useState(false);
 
   // ✅ ORDERED exam types
-  const getExamTypes = (): string[] => {
-    const firstSubject = Object.values(student.subjectMarks)[0];
-    if (!firstSubject) return [];
-
-    const availableExams = Object.keys(firstSubject.exam);
-
-    return Object.keys(EXAM_CONFIG).filter((exam) =>
-      availableExams.includes(exam),
-    );
-  };
-
-  const examTypes = getExamTypes();
+  const EXAM_CONFIG = getExamsForCategory(classCategory);
+  
+  const examTypes = Object.keys(EXAM_CONFIG);
 
   // ---------------- SUBJECT TOTAL ----------------
-  const calculateSubjectTotal = (
-    subject: studentResultType["subjectMarks"][string],
-  ): SubjectTotals => {
+  const calculateSubjectTotal = (subject: studentResultType["subjectMarks"][string]): SubjectTotals => {
     let totalObtained = 0;
     let totalMax = 0;
 
@@ -71,8 +57,7 @@ const StudentReportCard: React.FC<Props> = ({ student }) => {
     return {
       totalObtained,
       totalMax,
-      percentage:
-        totalMax > 0 ? ((totalObtained / totalMax) * 100).toFixed(1) : "0.0",
+      percentage: totalMax > 0 ? ((totalObtained / totalMax) * 100).toFixed(1) : "0.0",
     };
   };
 
@@ -82,6 +67,8 @@ const StudentReportCard: React.FC<Props> = ({ student }) => {
     let totalMax = 0;
 
     Object.values(student.subjectMarks).forEach((subject) => {
+      // Exclude grade subjects from grand total
+      if (subject.evaluationType === "grade") return;
       Object.values(subject.exam).forEach((exam) => {
         totalObtained += exam.obtained;
         totalMax += exam.max;
@@ -91,8 +78,7 @@ const StudentReportCard: React.FC<Props> = ({ student }) => {
     return {
       totalObtained,
       totalMax,
-      percentage:
-        totalMax > 0 ? ((totalObtained / totalMax) * 100).toFixed(2) : "0.00",
+      percentage: totalMax > 0 ? ((totalObtained / totalMax) * 100).toFixed(2) : "0.00",
     };
   };
 
@@ -105,6 +91,8 @@ const StudentReportCard: React.FC<Props> = ({ student }) => {
       let max = 0;
 
       Object.values(student.subjectMarks).forEach((subject) => {
+        // Exclude grade subjects from exam totals
+        if (subject.evaluationType === "grade") return;
         if (subject.exam[examType]) {
           obtained += subject.exam[examType].obtained;
           max += subject.exam[examType].max;
@@ -121,21 +109,7 @@ const StudentReportCard: React.FC<Props> = ({ student }) => {
     return totals;
   };
 
-  // Handle attendance input changes
-  const handleAttendanceChange = (
-    field: keyof AttendanceData,
-    value: number,
-  ) => {
-    const newAttendance = { ...attendance, [field]: value };
-    if (field === "totalWorkingDays" || field === "daysPresent") {
-      const percentage = (
-        (newAttendance.daysPresent / newAttendance.totalWorkingDays) *
-        100
-      ).toFixed(1);
-      newAttendance.percentage = percentage;
-    }
-    setAttendance(newAttendance);
-  };
+  
 
   const grandTotal = calculateGrandTotal();
   const examTotals = calculateExamTotals();
@@ -316,9 +290,7 @@ const StudentReportCard: React.FC<Props> = ({ student }) => {
                 className="border border-black p-2 text-center font-semibold border-t-0"
                 colSpan={2}
               >
-                {EXAM_CONFIG[
-                  examType as keyof typeof EXAM_CONFIG
-                ].toUpperCase()}
+                {getExamLabel(examType).toUpperCase()}
               </th>
             ))}
             <th
@@ -361,17 +333,23 @@ const StudentReportCard: React.FC<Props> = ({ student }) => {
                     <td className="border border-black p-2 text-center">
                       {subject.exam[examType]?.max ?? "-"}
                     </td>
-                    <td className="border border-black p-2 text-center">
-                      {subject.exam[examType]?.obtained ?? "-"}
-                    </td>
+                    <td className="border border-black p-2 text-center font-bold">
+    {subject.exam[examType]?.obtained !== undefined ? (
+      subject.evaluationType === "grade" 
+        ? getGradeFromPercentage((subject.exam[examType].obtained / (subject.exam[examType].max || 1)) * 100)
+        : subject.exam[examType].obtained
+    ) : "—"}
+  </td>
                   </React.Fragment>
                 ))}
                 <td className="border border-black p-2 text-center">
-                  {totals.totalMax}
-                </td>
+    {subject.evaluationType === "grade" ? "—" : totals.totalMax}
+  </td>
                 <td className="border border-black p-2 text-center font-semibold">
-                  {totals.totalObtained}
-                </td>
+    {subject.evaluationType === "grade" 
+      ? getGradeFromPercentage(Number(totals.percentage))
+      : totals.totalObtained}
+  </td>
               </tr>
             );
           })}
@@ -430,12 +408,7 @@ const StudentReportCard: React.FC<Props> = ({ student }) => {
             </th>
             <th className="border border-black p-2 text-left font-semibold w-1/2 border-t-0">
               ATTENDANCE RECORD
-              <button
-                onClick={() => setIsEditingAttendance(!isEditingAttendance)}
-                className="ml-2 text-[10px] border border-black px-2 py-0.5 rounded hover:bg-gray-50 print:hidden"
-              >
-                {isEditingAttendance ? "SAVE" : "EDIT"}
-              </button>
+              
             </th>
           </tr>
           <tr>
@@ -480,80 +453,30 @@ const StudentReportCard: React.FC<Props> = ({ student }) => {
               </table>
             </td>
             <td className="border border-black p-2 align-top">
-              {isEditingAttendance ? (
-                <table className="w-full text-xs border-collapse">
-                  <tbody>
-                    <tr>
-                      <td className="py-1 font-semibold w-32">
-                        TOTAL WORKING DAYS:
-                      </td>
-                      <td className="py-1">
-                        <input
-                          type="number"
-                          value={attendance.totalWorkingDays}
-                          onChange={(e) =>
-                            handleAttendanceChange(
-                              "totalWorkingDays",
-                              parseInt(e.target.value) || 0,
-                            )
-                          }
-                          className="border border-black rounded px-2 py-0.5 w-20 text-xs"
-                          min="0"
-                        />
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-1 font-semibold">DAYS PRESENT:</td>
-                      <td className="py-1">
-                        <input
-                          type="number"
-                          value={attendance.daysPresent}
-                          onChange={(e) =>
-                            handleAttendanceChange(
-                              "daysPresent",
-                              parseInt(e.target.value) || 0,
-                            )
-                          }
-                          className="border border-black rounded px-2 py-0.5 w-20 text-xs"
-                          min="0"
-                          max={attendance.totalWorkingDays}
-                        />
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-1 font-semibold">ATTENDANCE %:</td>
-                      <td className="py-1 font-bold">
-                        {attendance.percentage}%
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              ) : (
-                <table className="w-full text-xs border-collapse">
+              <table className="w-full text-xs border-collapse">
                   <tbody>
                     <tr>
                       <td className="py-1 font-semibold w-32">
                         TOTAL WORKING DAYS:
                       </td>
                       <td className="py-1 text-red-500">
-                        {attendance.totalWorkingDays}
+                        {student.attendance?.totalWorkingDays ?? 0}
                       </td>
                     </tr>
                     <tr>
                       <td className="py-1 font-semibold">DAYS PRESENT:</td>
                       <td className="py-1 text-red-500">
-                        {attendance.daysPresent}
+                        {student.attendance?.daysPresent ?? 0}
                       </td>
                     </tr>
                     <tr>
                       <td className="py-1 font-semibold">ATTENDANCE %:</td>
                       <td className="py-1 font-bold text-red-500">
-                        {attendance.percentage}%
+                        {student.attendance?.percentage?.toFixed(1) ?? "0.0"}%
                       </td>
                     </tr>
                   </tbody>
                 </table>
-              )}
             </td>
           </tr>
         </tbody>

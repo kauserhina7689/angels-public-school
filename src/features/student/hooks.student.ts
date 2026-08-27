@@ -4,9 +4,19 @@ import { ApiError } from "@/types/api";
 import { useSessionStore } from "@/stores/session.store";
 import { useModal } from "@/stores/modal.store";
 import { classKeys } from "@/features/class";
+import { resultKeys } from "@/features/result";
 import { studentKeys } from "./keys.student";
-import { getStudent, createStudent, updateStudent } from "./api.student";
+import { getStudent, listStudents, createStudent, updateStudent, deleteStudent } from "./api.student";
 import { StudentFormData } from "./schema.student";
+
+export function useStudents() {
+  const sessionId = useSessionStore((s) => s.sessionId);
+  return useQuery({
+    queryKey: studentKeys.list(sessionId),
+    queryFn: async () => (await listStudents()).data,
+    enabled: !!sessionId,
+  });
+}
 
 export function useStudent(id: string) {
   const sessionId = useSessionStore((s) => s.sessionId);
@@ -31,7 +41,26 @@ export function useSaveStudent() {
       toast.success(res.message);
       qc.invalidateQueries({ queryKey: classKeys.all(sessionId) });
       qc.invalidateQueries({ queryKey: studentKeys.all(sessionId) });
+      qc.invalidateQueries({ queryKey: resultKeys.all(sessionId) });
       closeModal("student.upsert");
+    },
+    onError: (error: ApiError) => {
+      toast.error(error.message);
+    },
+  });
+}
+
+export function useDeleteStudent() {
+  const qc = useQueryClient();
+  const sessionId = useSessionStore((s) => s.sessionId);
+
+  return useMutation({
+    mutationFn: deleteStudent,
+    onSuccess: (res) => {
+      toast.success(res.message);
+      qc.invalidateQueries({ queryKey: classKeys.all(sessionId) });
+      qc.invalidateQueries({ queryKey: studentKeys.all(sessionId) });
+      qc.invalidateQueries({ queryKey: resultKeys.all(sessionId) });
     },
     onError: (error: ApiError) => {
       toast.error(error.message);

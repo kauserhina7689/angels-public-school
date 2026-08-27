@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { route } from "@/server/http/handler";
 import { withSession } from "@/server/http/auth";
 import { ok } from "@/server/http/response";

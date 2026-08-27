@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Card,
   CardContent,
@@ -83,126 +84,114 @@ function ClassesPage() {
   }, [classes, searchQuery]);
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
       <PageHeader
-        title="Manage Classes"
-        description="View classes, subjects, enrolled students, and academic curriculum"
+        title="Class Management"
+        description="Configure class sections and curriculum subjects"
       >
-        <Button size="sm" className="shadow-xs" onClick={() => openModal("class.upsert", {})}>
-          <Plus className="w-4 h-4 mr-1.5" />
+        <Button size="sm" className="w-full sm:w-auto h-8 text-xs" onClick={() => openModal("class.upsert", {})}>
+          <Plus className="w-3.5 h-3.5 mr-1.5" />
           Add Class
         </Button>
       </PageHeader>
 
-      {/* Top Metrics Cards - Compact on mobile */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="flex items-center justify-between pb-1 sm:pb-2">
-            <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
+      {/* Top Metrics Cards - Small & Space-Efficient */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-2 shrink-0">
+        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Total Classes
             </span>
-            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-primary-subtle flex items-center justify-center text-primary shrink-0">
-              <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-primary-subtle flex items-center justify-center text-primary shrink-0">
+              <Layers className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </div>
           </div>
-          <div className="text-lg sm:text-2xl font-bold text-foreground">
-            {classes.length}
+          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+            {isLoading ? <Skeleton className="h-5 w-8 my-0.5" /> : classes.length}
           </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
-            Active sections
-          </p>
         </Card>
 
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="flex items-center justify-between pb-1 sm:pb-2">
-            <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Total Enrolled
             </span>
-            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-success-subtle flex items-center justify-center text-success-subtle-foreground shrink-0">
-              <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-success-subtle flex items-center justify-center text-success-subtle-foreground shrink-0">
+              <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </div>
           </div>
-          <div className="text-lg sm:text-2xl font-bold text-foreground">
-            {totalStudents}
+          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+            {isLoading ? <Skeleton className="h-5 w-12 my-0.5" /> : totalStudents}
           </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
-            Enrolled students
-          </p>
         </Card>
 
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="flex items-center justify-between pb-1 sm:pb-2">
-            <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Unique Subjects
             </span>
-            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-info-subtle flex items-center justify-center text-info-subtle-foreground shrink-0">
-              <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-info-subtle flex items-center justify-center text-info-subtle-foreground shrink-0">
+              <BookOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </div>
           </div>
-          <div className="text-lg sm:text-2xl font-bold text-foreground">
-            {allUniqueSubjects}
+          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+            {isLoading ? <Skeleton className="h-5 w-8 my-0.5" /> : allUniqueSubjects}
           </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
-            Curriculum disciplines
-          </p>
         </Card>
 
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="flex items-center justify-between pb-1 sm:pb-2">
-            <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Avg Class Size
             </span>
-            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-warning-subtle flex items-center justify-center text-warning-subtle-foreground shrink-0">
-              <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-warning-subtle flex items-center justify-center text-warning-subtle-foreground shrink-0">
+              <GraduationCap className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </div>
           </div>
-          <div className="text-lg sm:text-2xl font-bold text-foreground">
-            {avgStudentsPerClass}
+          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+            {isLoading ? <Skeleton className="h-5 w-8 my-0.5" /> : avgStudentsPerClass}
           </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
-            Students per section
-          </p>
         </Card>
       </div>
 
       {/* Filter and View Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface p-3 rounded-2xl border border-border-subtle">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-surface p-2 sm:p-2.5 rounded-xl border border-border-subtle shrink-0">
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Search classes or subjects..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 h-9 bg-card border-border-subtle text-xs"
+            className="pl-8 h-8 bg-card border-border-subtle text-xs"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
+              className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="bg-card border border-border-subtle rounded-xl p-1 flex items-center gap-1 shadow-2xs">
+          <div className="bg-card border border-border-subtle rounded-lg p-0.5 flex items-center gap-0.5 shadow-2xs">
             <Button
               variant={viewMode === "grid" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => setViewMode("grid")}
-              className="h-7 px-2.5 text-xs gap-1.5"
+              className="h-7 px-2 text-xs gap-1"
             >
-              <LayoutGrid className="h-3.5 w-3.5" />
+              <LayoutGrid className="h-3 w-3" />
               Grid
             </Button>
             <Button
               variant={viewMode === "table" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => setViewMode("table")}
-              className="h-7 px-2.5 text-xs gap-1.5"
+              className="h-7 px-2 text-xs gap-1"
             >
-              <List className="h-3.5 w-3.5" />
+              <List className="h-3 w-3" />
               Table
             </Button>
           </div>
@@ -210,13 +199,76 @@ function ClassesPage() {
       </div>
 
       {/* Main Content */}
-      {!isLoading && classes.length === 0 ? (
-        <Card className="col-span-full min-h-[40vh] border-dashed border-2 flex items-center justify-center p-12 text-center">
+      {isLoading ? (
+        viewMode === "grid" ? (
+          <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <Card key={i} className="border-border-subtle bg-card p-4 space-y-3">
+                    <div className="flex items-center gap-2.5">
+                      <Skeleton className="w-8 h-8 rounded-lg shrink-0" />
+                      <div className="space-y-1 flex-1">
+                        <Skeleton className="h-4 w-24" />
+                        <Skeleton className="h-3 w-16" />
+                      </div>
+                    </div>
+                    <div className="p-2.5 bg-surface rounded-lg space-y-1.5">
+                      <Skeleton className="h-2.5 w-14" />
+                      <div className="flex gap-1">
+                        <Skeleton className="h-4 w-14 rounded" />
+                        <Skeleton className="h-4 w-12 rounded" />
+                      </div>
+                    </div>
+                    <div className="flex gap-2 pt-1">
+                      <Skeleton className="h-7 flex-1 rounded" />
+                      <Skeleton className="h-7 flex-1 rounded" />
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs border-border-subtle bg-card">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
+                  <TableRow>
+                    <TableHead className="w-[200px]">Class Name</TableHead>
+                    <TableHead>Students</TableHead>
+                    <TableHead>Subjects</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-16 rounded-full" /></TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Skeleton className="h-4 w-14 rounded" />
+                          <Skeleton className="h-4 w-12 rounded" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Skeleton className="h-7 w-20 ml-auto rounded" />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
+        )
+      ) : classes.length === 0 ? (
+        <Card className="flex-1 min-h-0 border-dashed border-2 flex items-center justify-center p-8 text-center bg-card">
           <div className="max-w-md mx-auto space-y-3">
             <div className="w-12 h-12 bg-primary-subtle text-primary rounded-2xl flex items-center justify-center mx-auto">
               <BookOpen className="w-6 h-6" />
             </div>
-            <h2 className="text-lg font-bold text-foreground">
+            <h2 className="text-base font-bold text-foreground">
               No Classes Configured Yet
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -224,113 +276,122 @@ function ClassesPage() {
                 "Get started by adding your institution's class sections and assigning subjects."}
             </p>
             <div className="pt-2">
-              <Button onClick={() => openModal("class.upsert", {})}>
+              <Button size="sm" onClick={() => openModal("class.upsert", {})}>
+                <Plus className="w-3.5 h-3.5 mr-1.5" />
                 Add First Class
               </Button>
             </div>
           </div>
         </Card>
       ) : filteredClasses.length === 0 ? (
-        <Card className="p-8 text-center border-dashed">
-          <p className="text-sm text-muted-foreground">
-            No classes or subjects matching &quot;{searchQuery}&quot;
-          </p>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setSearchQuery("")}
-            className="mt-2 text-xs text-primary"
-          >
-            Clear search
-          </Button>
+        <Card className="flex-1 min-h-0 border-dashed flex items-center justify-center p-8 text-center bg-card">
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-foreground">
+              No classes matching &quot;{searchQuery}&quot;
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSearchQuery("")}
+              className="mt-1 text-xs"
+            >
+              Clear search
+            </Button>
+          </div>
         </Card>
       ) : viewMode === "grid" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredClasses.map((cls) => (
-            <ClassCard key={cls._id} cls={cls} onEdit={() => openModal("class.upsert", { class: cls })} />
-          ))}
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {filteredClasses.map((cls) => (
+                <ClassCard key={cls._id} cls={cls} onEdit={() => openModal("class.upsert", { class: cls })} />
+              ))}
+            </div>
+          </div>
         </div>
       ) : (
         /* Table View */
-        <Card>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[200px]">Class Name</TableHead>
-                <TableHead>Students</TableHead>
-                <TableHead>Subjects</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredClasses.map((cls) => (
-                <TableRow key={cls._id}>
-                  <TableCell className="font-bold text-foreground">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-primary-subtle text-primary flex items-center justify-center font-bold text-xs">
-                        {cls.class_name.slice(0, 2).toUpperCase()}
-                      </div>
-                      <span>{cls.class_name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="present" className="text-xs">
-                      <Users className="w-3 h-3 mr-1" />
-                      {cls.students.length} Students
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap items-center gap-1.5 max-w-[320px]">
-                      {cls.subjects.slice(0, 2).map((sub) => (
-                        <Badge
-                          key={sub._id}
-                          variant="secondary"
-                          className="text-xs px-2 py-0.5 font-medium"
-                        >
-                          {sub.name}
-                        </Badge>
-                      ))}
-                      {cls.subjects.length > 2 && (
-                        <Badge
-                          variant="outline"
-                          className="text-[11px] font-semibold text-muted-foreground px-1.5 py-0.5 bg-surface border-border-subtle"
-                          title={cls.subjects.slice(2).map((s) => s.name).join(", ")}
-                        >
-                          +{cls.subjects.length - 2} more
-                        </Badge>
-                      )}
-                      {cls.subjects.length === 0 && (
-                        <span className="text-xs text-muted-foreground italic">
-                          None
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openModal("class.upsert", { class: cls })}
-                        className="h-8 text-xs gap-1"
-                      >
-                        <Edit className="w-3.5 h-3.5" />
-                        Edit
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        asChild
-                        className="h-8 text-xs"
-                      >
-                        <Link href="/school/students">View</Link>
-                      </Button>
-                    </div>
-                  </TableCell>
+        <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs border-border-subtle bg-card">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+            <Table>
+              <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
+                <TableRow>
+                  <TableHead className="w-[200px] min-w-[140px]">Class Name</TableHead>
+                  <TableHead className="min-w-[140px]">Students</TableHead>
+                  <TableHead className="min-w-[200px]">Subjects</TableHead>
+                  <TableHead className="text-right min-w-[140px]">Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {filteredClasses.map((cls) => (
+                  <TableRow key={cls._id}>
+                    <TableCell className="font-bold text-foreground">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-lg bg-primary-subtle text-primary flex items-center justify-center font-bold text-xs">
+                          {cls.class_name.slice(0, 2).toUpperCase()}
+                        </div>
+                        <span className="text-xs sm:text-sm">{cls.class_name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="present" className="text-[11px]">
+                        <Users className="w-3 h-3 mr-1" />
+                        {cls.students.length} Students
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap items-center gap-1 max-w-[320px]">
+                        {cls.subjects.slice(0, 2).map((sub) => (
+                          <Badge
+                            key={sub._id}
+                            variant="secondary"
+                            className="text-[11px] px-1.5 py-0 font-medium"
+                          >
+                            {sub.name}
+                          </Badge>
+                        ))}
+                        {cls.subjects.length > 2 && (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] font-semibold text-muted-foreground px-1 py-0 bg-surface border-border-subtle"
+                            title={cls.subjects.slice(2).map((s) => s.name).join(", ")}
+                          >
+                            +{cls.subjects.length - 2} more
+                          </Badge>
+                        )}
+                        {cls.subjects.length === 0 && (
+                          <span className="text-xs text-muted-foreground italic">
+                            None
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openModal("class.upsert", { class: cls })}
+                          className="h-7 text-xs gap-1 px-2"
+                        >
+                          <Edit className="w-3 h-3" />
+                          Edit
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          asChild
+                          className="h-7 text-xs px-2"
+                        >
+                          <Link href="/school/students">View</Link>
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </Card>
       )}
     </div>

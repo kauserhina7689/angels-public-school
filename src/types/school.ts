@@ -37,16 +37,18 @@ export interface asssignmentType {
   session_id: string;
 }
 
+export type AttendanceStatusType = "present" | "absent" | "leave";
+
 export interface attendanceType {
   student_id: Types.ObjectId;
   class_id: Types.ObjectId;
   date: Date;
-  present: boolean;
+  status: AttendanceStatusType;
 }
 export interface ClassType {
   class_name: string;
+  category?: "PrePrimary" | "Standard";
   students: Types.ObjectId[];
-
   session: Types.ObjectId;
 }
 export interface HolidayType {
@@ -114,6 +116,7 @@ export interface studentResultType {
     string,
     {
       subject_name: string;
+      evaluationType: "number" | "grade";
       exam: Record<
         string,
         {
@@ -123,4 +126,9 @@ export interface studentResultType {
       >;
     }
   >;
+  attendance?: {
+    totalWorkingDays: number;
+    daysPresent: number;
+    percentage: number;
+  };
 }

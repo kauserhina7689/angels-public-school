@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { ChevronsUpDown, Check, Plus, GraduationCap } from "lucide-react";
+import { ChevronsUpDown, Check, Plus } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import {
@@ -19,13 +20,16 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useSessionStore } from "@/stores/session.store";
-import { useSetCurrentSession } from "@/features/session";
+import { useSessions, useSetCurrentSession } from "@/features/session";
 
 export function SessionSwitcher() {
   const { isMobile, setOpenMobile } = useSidebar();
-  const sessions = useSessionStore((s) => s.sessions);
+  const { data: querySessions } = useSessions();
+  const storeSessions = useSessionStore((s) => s.sessions);
   const currentSessionId = useSessionStore((s) => s.sessionId);
   const setCurrentSession = useSetCurrentSession();
+
+  const sessions = querySessions && querySessions.length > 0 ? querySessions : storeSessions;
 
   const activeSession =
     sessions.find((s) => s._id === currentSessionId) || sessions.at(-1);
@@ -45,15 +49,21 @@ export function SessionSwitcher() {
               size="lg"
               className="data-[state=open]:bg-surface data-[state=open]:text-foreground hover:bg-surface"
             >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shrink-0">
-                <GraduationCap className="size-4" />
+              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-card border border-border-subtle shrink-0 p-0.5 shadow-xs">
+                <Image
+                  src="/logo.png"
+                  alt="Angels Public School"
+                  width={28}
+                  height={28}
+                  className="object-contain"
+                />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                <span className="truncate font-semibold text-foreground">
-                  {activeSession?.name || "EduManage ERP"}
+                <span className="truncate font-bold text-foreground tracking-tight">
+                  Angels Public School
                 </span>
-                <span className="truncate text-xs text-muted-foreground">
-                  Academic Session
+                <span className="truncate text-xs text-primary font-medium">
+                  Session {activeSession?.name || "2025-26"}
                 </span>
               </div>
               <ChevronsUpDown className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden" />
@@ -76,8 +86,14 @@ export function SessionSwitcher() {
                   onClick={() => handleSelectSession(session._id)}
                   className="gap-2 p-2 cursor-pointer rounded-lg"
                 >
-                  <div className="flex size-6 items-center justify-center rounded-md border border-border-subtle bg-surface text-primary shrink-0">
-                    <GraduationCap className="size-3.5" />
+                  <div className="flex size-6 items-center justify-center rounded-md border border-border-subtle bg-card text-primary shrink-0 p-0.5">
+                    <Image
+                      src="/logo.png"
+                      alt="APS"
+                      width={18}
+                      height={18}
+                      className="object-contain"
+                    />
                   </div>
                   <span className="font-medium text-xs text-foreground flex-1">
                     {session.name}

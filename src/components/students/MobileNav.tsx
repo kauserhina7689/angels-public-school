@@ -62,8 +62,8 @@ export function MobileNavStudent() {
       </SheetTrigger>
       <SheetContent side="left" className="w-64 p-0 flex flex-col">
         <SheetHeader className="p-4 border-b border-border-subtle text-left">
-          <SheetTitle className="text-base font-semibold">Student Portal</SheetTitle>
-          <SheetDescription className="text-xs">Navigation Menu</SheetDescription>
+          <SheetTitle className="text-base font-semibold">Angels Public School</SheetTitle>
+          <SheetDescription className="text-xs">Student Portal</SheetDescription>
         </SheetHeader>
         <ScrollArea className="flex-1 px-3 py-4">
           <nav className="space-y-1.5 flex flex-col">

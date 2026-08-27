@@ -21,29 +21,19 @@ import {
   Calendar,
   FileText,
   Bell,
-  GraduationCap,
 } from "lucide-react";
+import Image from "next/image";
 import NavLink from "../common/NavBarLink";
 import { NavUser } from "../school/nav-user";
 
 export const studentMenuGroups = [
   {
-    label: "Overview",
+    label: "Academic Menu",
     items: [
       {
         title: "Dashboard",
         href: "/student",
         icon: LayoutDashboard,
-      },
-    ],
-  },
-  {
-    label: "Academics",
-    items: [
-      {
-        title: "My Results",
-        href: "/student/results",
-        icon: Trophy,
       },
       {
         title: "Attendance",
@@ -51,15 +41,15 @@ export const studentMenuGroups = [
         icon: Calendar,
       },
       {
-        title: "Assignments",
+        title: "Coursework",
         href: "/student/assignments",
         icon: FileText,
       },
-    ],
-  },
-  {
-    label: "Communication",
-    items: [
+      {
+        title: "Results & Grades",
+        href: "/student/results",
+        icon: Trophy,
+      },
       {
         title: "Notifications",
         href: "/student/notifications",
@@ -79,7 +69,7 @@ interface StudentSidebarProps {
 
 export function StudentSidebar({
   user = {
-    name: "Student Account",
+    name: "Student Portal",
     email: "student@schoolerp.com",
   },
 }: StudentSidebarProps) {
@@ -89,12 +79,18 @@ export function StudentSidebar({
     <Sidebar collapsible="icon" className="border-r border-border-subtle bg-card">
       <SidebarHeader className="p-3">
         <div className="flex items-center gap-3 px-1 py-1">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-xs shrink-0">
-            <GraduationCap className="h-5 w-5" />
+          <div className="w-8 h-8 rounded-lg bg-card border border-border-subtle flex items-center justify-center p-0.5 shadow-xs shrink-0">
+            <Image
+              src="/logo.png"
+              alt="Angels Public School"
+              width={26}
+              height={26}
+              className="object-contain"
+            />
           </div>
           <div className="flex flex-col overflow-hidden group-data-[collapsible=icon]:hidden">
             <span className="font-bold text-sm text-foreground leading-tight truncate">Student Portal</span>
-            <span className="text-[10px] text-muted-foreground truncate">EduManage ERP</span>
+            <span className="text-[10px] text-primary font-medium truncate">Angels Public School</span>
           </div>
         </div>
       </SidebarHeader>

@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { examMaxMarks } from "@/lib/utils";
+import { getExamMaxMarks } from "@/config/exams.config";
 import { ClassModel } from "@/server/DB/models/Class";
 import { MarksModel } from "@/server/DB/models/marks";
 import { StudentDocument } from "@/server/DB/models/student";
@@ -31,7 +31,7 @@ export async function listMarksService({ classname, subject, exam }: ListMarksQu
     throw new AppError("No students found for the selected class.", HttpStatus.NOT_FOUND);
   }
 
-  const max = examMaxMarks[exam];
+  const max = getExamMaxMarks(exam);
 
   const existingMarks = await MarksModel.find({
     examType: exam,

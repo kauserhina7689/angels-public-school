@@ -17,60 +17,69 @@ import { Printer } from "lucide-react";
 function ReportSelector({
   classes,
   currentClass,
+  showPrint = true,
 }: {
   classes: {
     _id: string;
     class_name: string;
   }[];
   currentClass: string;
+  showPrint?: boolean;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [selectedClass, setSelectedClass] = useState(
-    currentClass || classes[0]?._id
+    currentClass || classes[0]?._id || ""
   );
 
   useEffect(() => {
-    if (!selectedClass) return;
+    if (currentClass && currentClass !== selectedClass) {
+      setSelectedClass(currentClass);
+    } else if (!currentClass && classes.length > 0) {
+      const firstClass = classes[0]._id;
+      setSelectedClass(firstClass);
+      
+      // Auto-select the first class in the URL if none is present
+      if (searchParams.get("class_id") !== firstClass) {
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("class_id", firstClass);
+        router.replace(`?${params.toString()}`, { scroll: false });
+      }
+    }
+  }, [currentClass, classes, searchParams, router, selectedClass]);
 
+  const handleValueChange = (val: string) => {
+    setSelectedClass(val);
     const params = new URLSearchParams(searchParams.toString());
-    params.set("class_id", selectedClass);
-
-    router.replace(`?${params.toString()}`);
-  }, [selectedClass, searchParams, router]);
+    params.set("class_id", val);
+    router.replace(`?${params.toString()}`, { scroll: false });
+  };
 
   return (
-    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 print:hidden">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Report Cards</h1>
-        <p className="text-sm text-muted-foreground">
-          View and print student academic performance cards
-        </p>
-      </div>
+    <div className="flex gap-2.5 flex-wrap items-center print:hidden">
+      <Select value={selectedClass} onValueChange={handleValueChange}>
+        <SelectTrigger className="w-[160px] h-9 text-xs">
+          <SelectValue placeholder="Select Class" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectLabel>Classes</SelectLabel>
+            {classes.map((cls) => (
+              <SelectItem key={cls._id} value={cls._id}>
+                {cls.class_name}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
 
-      <div className="flex gap-3 flex-wrap items-center">
-        <Select value={selectedClass} onValueChange={setSelectedClass}>
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Select Class" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectLabel>Classes</SelectLabel>
-              {classes.map((cls) => (
-                <SelectItem key={cls._id} value={cls._id}>
-                  {cls.class_name}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-
-        <Button onClick={() => window.print()}>
-          <Printer className="w-4 h-4 mr-2" />
+      {showPrint && (
+        <Button size="sm" variant="outline" className="h-9 text-xs" onClick={() => window.print()}>
+          <Printer className="w-3.5 h-3.5 mr-1.5" />
           Print
         </Button>
-      </div>
+      )}
     </div>
   );
 }

@@ -3,6 +3,9 @@ import { toast } from "sonner";
 import { ApiError } from "@/types/api";
 import { useSessionStore } from "@/stores/session.store";
 import { useModal } from "@/stores/modal.store";
+import { studentKeys } from "@/features/student";
+import { marksKeys } from "@/features/marks";
+import { resultKeys } from "@/features/result";
 import { classKeys } from "./keys.class";
 import { listClasses, listPopulatedClasses, createClass, updateClass } from "./api.class";
 import { ClassFormData } from "./schema.class";
@@ -38,6 +41,9 @@ export function useSaveClass() {
     onSuccess: (res) => {
       toast.success(res.message);
       qc.invalidateQueries({ queryKey: classKeys.all(sessionId) });
+      qc.invalidateQueries({ queryKey: studentKeys.all(sessionId) });
+      qc.invalidateQueries({ queryKey: marksKeys.all(sessionId) });
+      qc.invalidateQueries({ queryKey: resultKeys.all(sessionId) });
       closeModal("class.upsert");
     },
     onError: (error: ApiError) => {

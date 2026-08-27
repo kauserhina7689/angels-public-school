@@ -1,4 +1,6 @@
 "use client";
+
+import { Skeleton } from "@/components/ui/skeleton";
 import { HolidayType } from "@/types/school";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
@@ -8,12 +10,12 @@ import { Calendar, Edit, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/common/page-header";
-import { markSundaysForHolidayForCurrentSession } from "@/server/actions/school/holiday/addSundaysForSession";
 import { useModal } from "@/stores/modal.store";
-import { useHolidays } from "@/features/holiday";
+import { useHolidays, useMarkSundays } from "@/features/holiday";
 
 export default function HolidaysPage() {
   const { data: holidays = [], isLoading } = useHolidays();
+  const markSundaysMutation = useMarkSundays();
   const { openModal } = useModal();
   const searchParams = useSearchParams();
   const errMessage = searchParams.get("message");
@@ -45,35 +47,73 @@ export default function HolidaysPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
       <PageHeader
         title="Manage Holidays"
         description="View and manage holidays for the current session"
       >
-        <Button variant="outline" size="sm" onClick={markSundaysForHolidayForCurrentSession}>
-          Mark Sundays
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 text-xs"
+          disabled={markSundaysMutation.isPending || isLoading}
+          onClick={() => markSundaysMutation.mutate()}
+        >
+          {markSundaysMutation.isPending ? "Marking..." : "Mark Sundays"}
         </Button>
-        <Button className="md:max-w-sm" onClick={() => openModal("holiday.upsert", {})}>
-          <Plus className="w-4 h-4 mr-2" />
+        <Button size="sm" className="h-8 text-xs md:max-w-sm" onClick={() => openModal("holiday.upsert", {})}>
+          <Plus className="w-3.5 h-3.5 mr-1.5" />
           Add Holiday
         </Button>
       </PageHeader>
 
-      {!isLoading && holidays.length === 0 ? (
-        <Card className="col-span-full min-h-[40vh] border-dashed flex items-center justify-center p-8">
-          <CardContent className="flex flex-col items-center text-muted-foreground text-center p-0">
-            <Calendar className="h-10 w-10 mb-3 opacity-40" />
-            <p className="text-base font-medium">{errMessage ?? "No holidays added for the current session"}</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <main className="w-full space-y-6">
-          {Object.entries(groupedHolidays).map(([monthYear, monthHolidays]) => (
-            <div key={monthYear}>
-              <h2 className="text-lg font-semibold mb-3 text-foreground">
-                {monthYear}
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-0.5">
+        {isLoading ? (
+          <div className="space-y-4">
+            <div>
+              <Skeleton className="h-5 w-32 mb-2.5" />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Card key={i} className="border-border-subtle bg-card p-3.5 space-y-2.5">
+                    <div className="flex justify-between items-start">
+                      <Skeleton className="h-4 w-28" />
+                      <Skeleton className="h-4 w-14 rounded-md" />
+                    </div>
+                    <Skeleton className="h-3 w-36" />
+                  </Card>
+                ))}
+              </div>
+            </div>
+            <div>
+              <Skeleton className="h-5 w-32 mb-2.5" />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Card key={i} className="border-border-subtle bg-card p-3.5 space-y-2.5">
+                    <div className="flex justify-between items-start">
+                      <Skeleton className="h-4 w-28" />
+                      <Skeleton className="h-4 w-14 rounded-md" />
+                    </div>
+                    <Skeleton className="h-3 w-36" />
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : holidays.length === 0 ? (
+          <Card className="flex-1 min-h-0 border-dashed border-2 flex items-center justify-center p-8 text-center bg-card">
+            <CardContent className="flex flex-col items-center text-muted-foreground text-center p-0">
+              <Calendar className="h-8 w-8 mb-2 opacity-40" />
+              <p className="text-sm font-medium">{errMessage ?? "No holidays added for the current session"}</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <main className="w-full space-y-4">
+            {Object.entries(groupedHolidays).map(([monthYear, monthHolidays]) => (
+              <div key={monthYear}>
+                <h2 className="text-sm font-bold mb-2 text-foreground">
+                  {monthYear}
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {monthHolidays.map((holiday) => {
                   const startDate = new Date(holiday.date);
 
@@ -184,6 +224,7 @@ export default function HolidaysPage() {
           ))}
         </main>
       )}
+      </div>
     </div>
   );
 }

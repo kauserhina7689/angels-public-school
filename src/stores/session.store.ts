@@ -18,9 +18,17 @@ export const useSessionStore = create<SessionState>((set) => ({
   sessionId: "",
   sessions: [],
   hydrate: (sessions, currentSessionId) =>
-    set((state) => ({
-      sessions,
-      sessionId: state.sessionId || currentSessionId || sessions.at(-1)?._id || "",
-    })),
+    set((state) => {
+      const nextSessionId =
+        state.sessionId || currentSessionId || sessions.at(-1)?._id || "";
+      if (
+        state.sessionId === nextSessionId &&
+        state.sessions.length === sessions.length &&
+        state.sessions.every((s, i) => s._id === sessions[i]?._id)
+      ) {
+        return state;
+      }
+      return { sessions, sessionId: nextSessionId };
+    }),
   setSessionId: (id) => set({ sessionId: id }),
 }));

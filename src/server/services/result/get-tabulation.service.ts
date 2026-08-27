@@ -1,9 +1,10 @@
 import mongoose, { Types } from "mongoose";
-import { examMaxMarks } from "@/lib/utils";
+import { getExamMaxMarks } from "@/config/exams.config";
 import { studentResultType } from "@/types/school";
 import { ClassModel } from "@/server/DB/models/Class";
 import { MarksModel } from "@/server/DB/models/marks";
 import { StudentDocument } from "@/server/DB/models/student";
+import { AttendanceModel } from "@/server/DB/models/attendance";
 import { AppError, HttpStatus } from "@/server/http/errors";
 
 export async function getTabulationService(sessionId: string, classId: string): Promise<studentResultType[]> {
@@ -20,6 +21,19 @@ export async function getTabulationService(sessionId: string, classId: string): 
 
   // Single query for all students/subjects instead of one findOne per (student, subject) pair.
   const allMarks = await MarksModel.find({ class_id: classId, student_id: { $in: studentIds } });
+
+  // Attendance aggregation
+  const allAttendance = await AttendanceModel.find({ class_id: classId }).lean();
+  const uniqueDates = new Set(allAttendance.map(a => new Date(a.date).toDateString()));
+  const totalWorkingDays = uniqueDates.size;
+  
+  const presentCounts = new Map<string, number>();
+  for (const a of allAttendance) {
+    if (a.status === "present") {
+       const sId = a.student_id.toString();
+       presentCounts.set(sId, (presentCounts.get(sId) || 0) + 1);
+    }
+  }
 
   const marksByStudent = new Map<string, typeof allMarks>();
   for (const mark of allMarks) {
@@ -41,10 +55,18 @@ export async function getTabulationService(sessionId: string, classId: string): 
       const forSubject = studentMarks.filter((m) => m.subject_id === subjectId);
       const exam: Record<string, { max: number; obtained: number }> = {};
       for (const mark of forSubject) {
-        exam[mark.examType] = { max: examMaxMarks[mark.examType], obtained: mark.obtained };
+        exam[mark.examType] = { max: getExamMaxMarks(mark.examType), obtained: mark.obtained };
       }
-      subjectMarks[subjectId] = { subject_name: subject.name, exam };
+      subjectMarks[subjectId] = { 
+        subject_name: subject.name, 
+        evaluationType: (subject as any).evaluationType || "number", 
+        exam 
+      };
     }
+
+    const daysPresent = presentCounts.get(studentId) || 0;
+    const attendancePercentage = totalWorkingDays > 0 ? (daysPresent / totalWorkingDays) * 100 : 0;
+    const attendance = { totalWorkingDays, daysPresent, percentage: attendancePercentage };
 
     return {
       name: student.name,
@@ -60,6 +82,7 @@ export async function getTabulationService(sessionId: string, classId: string): 
       image_url: student.image_url,
       rollnumber,
       subjectMarks,
+      attendance,
     };
   });
 }

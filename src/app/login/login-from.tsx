@@ -21,7 +21,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  GraduationCap,
   Phone,
   Lock,
   Users,
@@ -29,6 +28,7 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
 import { loginFormSchema, LoginFormValues, useLogin } from "@/features/auth";
 
@@ -65,14 +65,24 @@ export default function LoginForm() {
       <div className="flex-1 flex flex-col md:flex-row items-center justify-center gap-8 max-w-5xl mx-auto w-full my-auto">
         {/* Branding Section */}
         <div className="text-center md:text-left md:w-1/2">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-primary text-primary-foreground rounded-2xl mb-4 shadow-md">
-            <GraduationCap className="w-8 h-8" />
+          <div className="inline-flex items-center justify-center w-20 h-20 bg-card rounded-2xl mb-4 shadow-md border border-border-subtle p-2">
+            <Image
+              src="/logo.png"
+              alt="Angels Public School"
+              width={72}
+              height={72}
+              className="object-contain"
+              priority
+            />
           </div>
-          <h1 className="text-3xl font-extrabold text-foreground tracking-tight mb-2">
-            EduManage ERP
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight mb-1.5">
+            Angels Public School
           </h1>
+          <p className="text-primary font-semibold text-xs tracking-wide uppercase mb-2">
+            Light of Knowledge • Jalalabad
+          </p>
           <p className="text-muted-foreground text-sm max-w-sm">
-            Integrated institution management system for administrators, teachers, and students.
+            Institutional management portal for administrators, teachers, and academic records.
           </p>
         </div>
 
@@ -207,7 +217,7 @@ export default function LoginForm() {
       </div>
 
       <div className="text-center text-xs text-muted-foreground py-4 border-t border-border-subtle">
-        <p>© EduManage ERP System. All rights reserved.</p>
+        <p>© Angels Public School, Jalalabad. All rights reserved.</p>
       </div>
     </div>
   );

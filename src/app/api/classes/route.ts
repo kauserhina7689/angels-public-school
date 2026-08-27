@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { route } from "@/server/http/handler";
 import { withSession } from "@/server/http/auth";
@@ -21,3 +22,6 @@ export const POST = route(
     return created(null, "Added class successfully");
   })
 );
+
+// Force recompile: 1787764085992
+// Force recompile: 1787764102709

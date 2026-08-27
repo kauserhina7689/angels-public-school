@@ -4,7 +4,7 @@ import { ApiError } from "@/types/api";
 import { useSessionStore } from "@/stores/session.store";
 import { useModal } from "@/stores/modal.store";
 import { holidayKeys } from "./keys.holiday";
-import { listHolidays, createHoliday, updateHoliday, deleteHoliday } from "./api.holiday";
+import { listHolidays, createHoliday, updateHoliday, deleteHoliday, markSundays } from "./api.holiday";
 import { HolidayFormData } from "./schema.holiday";
 
 export function useHolidays() {
@@ -48,6 +48,22 @@ export function useDeleteHoliday() {
       toast.success(res.message);
       qc.invalidateQueries({ queryKey: holidayKeys.all(sessionId) });
       closeModal("holiday.delete");
+    },
+    onError: (error: ApiError) => {
+      toast.error(error.message);
+    },
+  });
+}
+
+export function useMarkSundays() {
+  const qc = useQueryClient();
+  const sessionId = useSessionStore((s) => s.sessionId);
+
+  return useMutation({
+    mutationFn: markSundays,
+    onSuccess: (res) => {
+      toast.success(res.message);
+      qc.invalidateQueries({ queryKey: holidayKeys.all(sessionId) });
     },
     onError: (error: ApiError) => {
       toast.error(error.message);

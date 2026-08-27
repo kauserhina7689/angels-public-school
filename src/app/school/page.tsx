@@ -1,3 +1,6 @@
+"use client";
+
+import React, { useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -16,319 +19,384 @@ import {
 } from "@/components/ui/table";
 import {
   Users,
-  BookOpen,
   FileText,
-  TrendingUp,
-  AlertCircle,
   GraduationCap,
   Plus,
+  Calendar,
+  Layers,
+  ArrowRight,
+  ClipboardCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/common/page-header";
 import Link from "next/link";
-
-const dashboardStats = {
-  totalStudents: 156,
-  totalTeachers: 12,
-  totalClasses: 8,
-  activeAssignments: 15,
-  attendanceRate: 92,
-  pendingSubmissions: 45,
-};
-
-const upcomingAssignments = [
-  {
-    id: 1,
-    title: "Quadratic Equations Problem Set",
-    subject: "Mathematics",
-    dueDate: "2024-01-25",
-    status: "pending",
-    daysLeft: 5,
-  },
-  {
-    id: 2,
-    title: "Cell Division Diagram",
-    subject: "Biology",
-    dueDate: "2024-01-28",
-    status: "pending",
-    daysLeft: 8,
-  },
-  {
-    id: 3,
-    title: "Newton's Laws Lab Report",
-    subject: "Physics",
-    dueDate: "2024-01-30",
-    status: "pending",
-    daysLeft: 10,
-  },
-];
-
-const recentActivities = [
-  {
-    id: 1,
-    type: "assignment",
-    message: "New assignment created for Class 10A - Mathematics",
-    time: "2 hours ago",
-  },
-  {
-    id: 2,
-    type: "attendance",
-    message: "Attendance marked for Class 9B",
-    time: "4 hours ago",
-  },
-  {
-    id: 3,
-    type: "marks",
-    message: "Marks updated for Physics Mid-term exam",
-    time: "6 hours ago",
-  },
-  {
-    id: 4,
-    type: "student",
-    message: "New student enrolled - Ashley Miller (11A)",
-    time: "1 day ago",
-  },
-  {
-    id: 5,
-    type: "assignment",
-    message: "Assignment submitted by 15 students in Class 10B",
-    time: "1 day ago",
-  },
-];
-
-const classPerformance = [
-  { class: "9A", students: 17, avgAttendance: 89, avgMarks: 78 },
-  { class: "9B", students: 16, avgAttendance: 94, avgMarks: 82 },
-  { class: "10A", students: 20, avgAttendance: 91, avgMarks: 85 },
-  { class: "10B", students: 19, avgAttendance: 96, avgMarks: 88 },
-  { class: "11A", students: 18, avgAttendance: 93, avgMarks: 86 },
-  { class: "11B", students: 22, avgAttendance: 90, avgMarks: 84 },
-];
+import { useStudents } from "@/features/student";
+import { useClasses } from "@/features/class";
+import { useAssignments } from "@/features/assignment";
+import { useHolidays } from "@/features/holiday";
+import { useModal } from "@/stores/modal.store";
+import { formatDistanceToNow, format } from "date-fns";
 
 export default function SchoolDashboard() {
+  const { data: students = [], isLoading: isStudentsLoading } = useStudents();
+  const { data: classes = [], isLoading: isClassesLoading } = useClasses();
+  const { data: assignments = [], isLoading: isAssignmentsLoading } = useAssignments();
+  const { data: holidays = [], isLoading: isHolidaysLoading } = useHolidays();
+  const { openModal } = useModal();
+
+  const enrolledStudents = useMemo(
+    () => students.filter((s) => s.isEnrolledInCurrentSession),
+    [students]
+  );
+
+  const upcomingHolidays = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return holidays
+      .filter((h) => new Date(h.date) >= today)
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      .slice(0, 5);
+  }, [holidays]);
+
+  const totalSubjects = useMemo(() => {
+    return classes.reduce((sum, cls) => sum + (cls.subjects?.length || 0), 0);
+  }, [classes]);
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
       <PageHeader
-        title="Dashboard"
-        description="Real-time summary of institution statistics, active assignments, and academic performance"
+        title="School Dashboard"
+        description="Daily operational overview, academic enrollment metrics, and school activities"
       >
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/school/attendance">Take Attendance</Link>
-        </Button>
-        <Button size="sm" asChild>
-          <Link href="/school/students">
-            <Plus className="mr-1.5 h-4 w-4" />
-            Add Student
+        <Button size="sm" variant="outline" asChild className="h-8 text-xs">
+          <Link href="/school/attendance">
+            <ClipboardCheck className="mr-1.5 h-3.5 w-3.5" />
+            Take Attendance
           </Link>
+        </Button>
+        <Button size="sm" onClick={() => openModal("student.upsert", {})} className="h-8 text-xs">
+          <Plus className="mr-1.5 h-3.5 w-3.5" />
+          Add Student
         </Button>
       </PageHeader>
 
-      {/* Stats Cards - Compact on mobile */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="flex items-center justify-between pb-1 sm:pb-2">
-            <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
-              Total Students
-            </span>
-            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-primary-subtle flex items-center justify-center text-primary shrink-0">
-              <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 sm:space-y-4 pr-0.5">
+        {/* Stats Cards - Small & Space-Efficient */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5 sm:gap-2">
+          {/* Total Students */}
+          <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+                Total Students
+              </span>
+              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-primary-subtle flex items-center justify-center text-primary shrink-0">
+                <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              </div>
             </div>
-          </div>
-          <div className="text-lg sm:text-2xl font-bold text-foreground">
-            {dashboardStats.totalStudents}
-          </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
-            Active enrolled
-          </p>
-        </Card>
-
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="flex items-center justify-between pb-1 sm:pb-2">
-            <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
-              Faculty Staff
-            </span>
-            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-success-subtle flex items-center justify-center text-success-subtle-foreground shrink-0">
-              <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <div className="text-sm sm:text-base font-bold text-foreground mt-0.5 truncate">
+              {isStudentsLoading ? (
+                <Skeleton className="h-5 w-12 my-0.5" />
+              ) : (
+                `${students.length} (${enrolledStudents.length} enrolled)`
+              )}
             </div>
-          </div>
-          <div className="text-lg sm:text-2xl font-bold text-foreground">
-            {dashboardStats.totalTeachers}
-          </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
-            Teaching staff
-          </p>
-        </Card>
+          </Card>
 
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="flex items-center justify-between pb-1 sm:pb-2">
-            <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
-              Classes
-            </span>
-            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-info-subtle flex items-center justify-center text-info-subtle-foreground shrink-0">
-              <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          {/* Classes */}
+          <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+                Classes & Sections
+              </span>
+              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-info-subtle flex items-center justify-center text-info-subtle-foreground shrink-0">
+                <Layers className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              </div>
             </div>
-          </div>
-          <div className="text-lg sm:text-2xl font-bold text-foreground">
-            {dashboardStats.totalClasses}
-          </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
-            Active sections
-          </p>
-        </Card>
-
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="flex items-center justify-between pb-1 sm:pb-2">
-            <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
-              Avg Attendance
-            </span>
-            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-primary-subtle flex items-center justify-center text-primary shrink-0">
-              <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <div className="text-sm sm:text-base font-bold text-foreground mt-0.5 truncate">
+              {isClassesLoading ? (
+                <Skeleton className="h-5 w-8 my-0.5" />
+              ) : (
+                `${classes.length} (${totalSubjects} subjects)`
+              )}
             </div>
-          </div>
-          <div className="text-lg sm:text-2xl font-bold text-foreground">
-            {dashboardStats.attendanceRate}%
-          </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
-            Average attendance
-          </p>
-        </Card>
-      </div>
+          </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Activities */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <AlertCircle className="w-5 h-5 text-primary" />
-              Recent System Activity
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Audit log of actions across the school portal
-            </CardDescription>
+          {/* Assignments */}
+          <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+                Assignments Posted
+              </span>
+              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-accent-gold/20 flex items-center justify-center text-foreground shrink-0">
+                <FileText className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-primary" />
+              </div>
+            </div>
+            <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+              {isAssignmentsLoading ? (
+                <Skeleton className="h-5 w-8 my-0.5" />
+              ) : (
+                assignments.length
+              )}
+            </div>
+          </Card>
+
+          {/* Upcoming Holidays */}
+          <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+                Upcoming Holidays
+              </span>
+              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-success-subtle flex items-center justify-center text-success-subtle-foreground shrink-0">
+                <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              </div>
+            </div>
+            <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+              {isHolidaysLoading ? (
+                <Skeleton className="h-5 w-8 my-0.5" />
+              ) : (
+                upcomingHolidays.length
+              )}
+            </div>
+          </Card>
+        </div>
+
+      {/* Two Column Layout: Assignments & Holidays */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        {/* Recent Assignments */}
+        <Card className="border-border-subtle">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <FileText className="w-5 h-5 text-primary" />
+                Active Class Assignments
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Coursework posted to class groups
+              </CardDescription>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => openModal("assignment.create", {})}
+              className="text-xs h-8"
+            >
+              <Plus className="w-3.5 h-3.5 mr-1" />
+              New Post
+            </Button>
           </CardHeader>
           <CardContent className="space-y-3">
-            {recentActivities.map((activity) => (
-              <div
-                key={activity.id}
-                className="flex items-start gap-3 p-3 rounded-lg bg-surface border border-border-subtle"
-              >
-                <div className="w-2 h-2 bg-primary rounded-full mt-1.5 shrink-0" />
-                <div className="flex-1">
-                  <p className="text-xs font-medium text-foreground">{activity.message}</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">
-                    {activity.time}
-                  </p>
+            {isAssignmentsLoading ? (
+              Array.from({ length: 3 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="p-3 rounded-lg bg-surface border border-border-subtle space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-3 w-16" />
+                  </div>
+                  <Skeleton className="h-3 w-48" />
                 </div>
+              ))
+            ) : assignments.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground text-xs">
+                No assignments posted yet. Click &quot;New Post&quot; to distribute coursework.
               </div>
-            ))}
+            ) : (
+              assignments.slice(0, 4).map((group) => (
+                <div
+                  key={group._id}
+                  className="flex items-center justify-between p-3 rounded-lg bg-surface border border-border-subtle"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="font-semibold text-xs text-foreground truncate">
+                        {group.class_name}
+                      </p>
+                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                        {group.assignments.length} task{group.assignments.length !== 1 ? "s" : ""}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                      {group.assignments.map((a) => a.title).join(", ") || "Coursework details"}
+                    </p>
+                  </div>
+                  <span className="text-[10px] text-muted-foreground shrink-0 ml-3">
+                    {formatDistanceToNow(new Date(group.date), { addSuffix: true })}
+                  </span>
+                </div>
+              ))
+            )}
+            <Button className="w-full mt-2" variant="outline" size="sm" asChild>
+              <Link href="/school/assignments">
+                View All Assignments <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+              </Link>
+            </Button>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <FileText className="w-5 h-5 text-primary" />
-              Recent Assignments
-            </CardTitle>
-            <CardDescription className="text-xs">Assignments posted to classes</CardDescription>
+        {/* Upcoming Holidays */}
+        <Card className="border-border-subtle">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Calendar className="w-5 h-5 text-primary" />
+                Upcoming Holidays & Events
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Official calendar events for this session
+              </CardDescription>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => openModal("holiday.upsert", {})}
+              className="text-xs h-8"
+            >
+              <Plus className="w-3.5 h-3.5 mr-1" />
+              Add Holiday
+            </Button>
           </CardHeader>
           <CardContent className="space-y-3">
-            {upcomingAssignments.map((assignment) => (
-              <div
-                key={assignment.id}
-                className="flex items-center justify-between p-3 rounded-lg bg-surface border border-border-subtle"
-              >
-                <div>
-                  <p className="font-medium text-xs text-foreground">{assignment.title}</p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {assignment.subject}
-                  </p>
+            {isHolidaysLoading ? (
+              Array.from({ length: 3 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="p-3 rounded-lg bg-surface border border-border-subtle space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-4 w-20 rounded-md" />
+                  </div>
+                  <Skeleton className="h-3 w-40" />
                 </div>
+              ))
+            ) : upcomingHolidays.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground text-xs">
+                No upcoming holidays scheduled in the calendar.
               </div>
-            ))}
-            <Button className="w-full mt-2" variant="outline" asChild>
-              <Link href="/school/assignments">View All Assignments</Link>
+            ) : (
+              upcomingHolidays.map((holiday) => (
+                <div
+                  key={holiday._id}
+                  className="flex items-center justify-between p-3 rounded-lg bg-surface border border-border-subtle"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-xs text-foreground truncate">
+                      {holiday.title}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground truncate">
+                      {holiday.description || "Official School Holiday"}
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="text-[10px] shrink-0 font-mono">
+                    {format(new Date(holiday.date), "dd MMM yyyy")}
+                  </Badge>
+                </div>
+              ))
+            )}
+            <Button className="w-full mt-2" variant="outline" size="sm" asChild>
+              <Link href="/school/holidays">
+                Manage Academic Calendar <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+              </Link>
             </Button>
           </CardContent>
         </Card>
       </div>
 
-      {/* Class Performance Overview */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <TrendingUp className="w-5 h-5 text-primary" />
-            Class Performance Breakdown
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Academic performance and attendance metrics across active classes
-          </CardDescription>
+      {/* Class Roster & Enrollment Overview */}
+      <Card className="border-border-subtle overflow-hidden">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <GraduationCap className="w-5 h-5 text-primary" />
+              Class Enrollment Roster
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Overview of active sections, subjects configured, and student distribution
+            </CardDescription>
+          </div>
+          <Button size="sm" onClick={() => openModal("class.upsert", {})} className="text-xs h-8">
+            <Plus className="w-3.5 h-3.5 mr-1" />
+            Add Class
+          </Button>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Class</TableHead>
-                <TableHead>Students</TableHead>
-                <TableHead>Avg Attendance</TableHead>
-                <TableHead>Avg Marks</TableHead>
-                <TableHead className="text-right">Performance</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {classPerformance.map((classData) => (
-                <TableRow key={classData.class}>
-                  <TableCell className="font-semibold text-foreground">
-                    {classData.class}
-                  </TableCell>
-                  <TableCell>{classData.students}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <div className="w-16 bg-surface border border-border-subtle rounded-full h-2 overflow-hidden">
-                        <div
-                          className="bg-primary h-full rounded-full"
-                          style={{ width: `${classData.avgAttendance}%` }}
-                        />
-                      </div>
-                      <span className="text-xs font-medium">
-                        {classData.avgAttendance}%
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <div className="w-16 bg-surface border border-border-subtle rounded-full h-2 overflow-hidden">
-                        <div
-                          className="bg-primary h-full rounded-full"
-                          style={{ width: `${classData.avgMarks}%` }}
-                        />
-                      </div>
-                      <span className="text-xs font-medium">{classData.avgMarks}%</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Badge
-                      variant={
-                        classData.avgMarks >= 85
-                          ? "gold"
-                          : classData.avgMarks >= 75
-                          ? "present"
-                          : "absent"
-                      }
-                    >
-                      {classData.avgMarks >= 85
-                        ? "Excellent"
-                        : classData.avgMarks >= 75
-                        ? "Good"
-                        : "Needs Attention"}
-                    </Badge>
-                  </TableCell>
+          <div className="overflow-x-auto lg:max-h-[380px] lg:overflow-y-auto">
+            <Table>
+              <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
+                <TableRow>
+                  <TableHead className="min-w-[140px]">Class Name</TableHead>
+                  <TableHead className="min-w-[160px]">Enrolled Students</TableHead>
+                  <TableHead className="min-w-[200px]">Subjects</TableHead>
+                  <TableHead className="text-right min-w-[120px]">Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {isClassesLoading ? (
+                  Array.from({ length: 4 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-28" /></TableCell>
+                      <TableCell>
+                        <div className="flex gap-1.5">
+                          <Skeleton className="h-5 w-16 rounded-md" />
+                          <Skeleton className="h-5 w-14 rounded-md" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Skeleton className="h-7 w-20 ml-auto rounded-lg" />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : classes.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground text-xs">
+                      No classes configured for this academic session yet.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  classes.map((cls) => {
+                    const studentCount = cls.students?.length || 0;
+                    return (
+                      <TableRow key={cls._id}>
+                        <TableCell className="font-semibold text-foreground">
+                          {cls.class_name}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-xs text-foreground">
+                              {studentCount} student{studentCount !== 1 ? "s" : ""}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1">
+                            {cls.subjects?.map((sub) => (
+                              <Badge key={sub._id} variant="secondary" className="text-[10px]">
+                                {sub.name}
+                              </Badge>
+                            ))}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="sm" asChild className="h-7 text-xs">
+                            <Link href={`/school/marks?classname=${cls._id}`}>
+                              Marks Entry
+                            </Link>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

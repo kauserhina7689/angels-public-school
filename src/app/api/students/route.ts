@@ -1,10 +1,18 @@
 import { NextRequest } from "next/server";
 import { route } from "@/server/http/handler";
 import { withSession } from "@/server/http/auth";
-import { created } from "@/server/http/response";
+import { created, ok } from "@/server/http/response";
 import { createStudentService } from "@/server/services/student/create-student.service";
+import { listStudentsService } from "@/server/services/student/list-students.service";
 import { studentInputSchema } from "@/server/validators/student.validator";
 import { AppError, HttpStatus } from "@/server/http/errors";
+
+export const GET = route(
+  withSession(async (req, ctx, { sessionId }) => {
+    const students = await listStudentsService(sessionId);
+    return ok(students, "Students fetched successfully");
+  })
+);
 
 export const POST = route(
   withSession(async (req: NextRequest, ctx, { sessionId }) => {

@@ -2,11 +2,13 @@ import { z } from "zod";
 
 export const subjectInputSchema = z.object({
   name: z.string().min(1, "Subject name is required"),
+  evaluationType: z.enum(["number", "grade"]).default("number"),
   _id: z.string().min(1, "Subject name is required"),
 });
 
 export const classInputSchema = z.object({
   class_name: z.string().min(2, "Please enter a valid class name (e.g. 10A)"),
+  category: z.enum(["PrePrimary", "Standard"]).default("Standard"),
   subjects: z
     .array(subjectInputSchema)
     .min(1, "Please add at least one subject to this class")

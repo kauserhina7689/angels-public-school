@@ -33,14 +33,14 @@ export default function SchoolHeader() {
 
   return (
     <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border-subtle bg-card px-4 sticky top-0 z-20">
-      <SidebarTrigger className="-ml-1" />
+      <SidebarTrigger className="-ml-1 hidden sm:flex" />
       <MobileNavStudent />
       <Separator orientation="vertical" className="mr-2 h-4 hidden sm:block bg-border-subtle" />
       <Breadcrumb className="hidden sm:block">
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink href="/school" className="text-muted-foreground hover:text-foreground text-xs font-medium">
-              School Admin
+              Angels Public School
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />

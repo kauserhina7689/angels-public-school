@@ -2,12 +2,17 @@ import { ClassType } from "@/types/school";
 import { Document, Model, Schema, Types, model, models } from "mongoose";
 
 export interface ClassDocument extends ClassType, Document {
-  subjects: { name: string; _id?: Types.ObjectId }[];
+  subjects: { name: string; evaluationType?: "number" | "grade"; _id?: Types.ObjectId }[];
 }
 
 const ClassSchema = new Schema<ClassDocument>(
   {
     class_name: { type: String, required: true },
+    category: {
+      type: String,
+      enum: ["PrePrimary", "Standard"],
+      default: "Standard",
+    },
     session: {
       type: Schema.Types.ObjectId,
       ref: "Session",
@@ -17,6 +22,11 @@ const ClassSchema = new Schema<ClassDocument>(
     subjects: [
       {
         name: String,
+        evaluationType: {
+          type: String,
+          enum: ["number", "grade"],
+          default: "number",
+        },
       },
     ],
   },

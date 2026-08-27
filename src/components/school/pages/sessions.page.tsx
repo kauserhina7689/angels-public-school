@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/common/page-header";
 import {
   Calendar,
@@ -63,78 +64,66 @@ export default function SessionsPage() {
       : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
       <PageHeader
         title="Academic Sessions"
-        description="Configure academic years, term timelines, and manage the institution's active session"
+        description="Configure academic years, term timelines, and manage active session"
       >
-        <Button className="shadow-sm" size="sm" onClick={() => openModal("session.upsert", {})}>
-          <Plus className="w-4 h-4 mr-1.5" />
+        <Button className="h-8 text-xs shadow-2xs" size="sm" onClick={() => openModal("session.upsert", {})}>
+          <Plus className="w-3.5 h-3.5 mr-1.5" />
           Add New Session
         </Button>
       </PageHeader>
 
-      {/* Summary KPI Cards - Compact on mobile */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="flex items-center justify-between pb-1 sm:pb-2">
-            <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
+      {/* Summary KPI Cards - Small & Space-Efficient */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-2 shrink-0">
+        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Total Sessions
             </span>
-            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-primary-subtle flex items-center justify-center text-primary shrink-0">
-              <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-primary-subtle flex items-center justify-center text-primary shrink-0">
+              <Layers className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </div>
           </div>
-          <div className="text-lg sm:text-2xl font-bold text-foreground">
-            {sessions.length}
+          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+            {isLoading ? <Skeleton className="h-5 w-8 my-0.5" /> : sessions.length}
           </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
-            Configured academic terms
-          </p>
         </Card>
 
-        <Card className="p-2.5 sm:p-4 bg-card border-primary/20 shadow-xs ring-1 ring-primary/10">
-          <div className="flex items-center justify-between pb-1 sm:pb-2">
-            <span className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider truncate">
+        <Card className="p-2 sm:p-2.5 bg-card border-primary/20 shadow-2xs ring-1 ring-primary/10">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-primary uppercase tracking-wider truncate">
               Active Session
             </span>
-            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shrink-0">
-              <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-primary flex items-center justify-center text-primary-foreground shrink-0">
+              <GraduationCap className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </div>
           </div>
-          <div className="text-lg sm:text-2xl font-bold text-foreground truncate">
-            {activeSessionObj?.name || "None"}
-          </div>
-          <div className="flex items-center gap-1.5 mt-0.5">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
-            </span>
-            <p className="text-[10px] sm:text-[11px] font-medium text-success-subtle-foreground truncate">
-              Active
-            </p>
+          <div className="text-sm sm:text-base font-bold text-foreground truncate mt-0.5">
+            {isLoading ? <Skeleton className="h-5 w-16 my-0.5" /> : activeSessionObj?.name || "None"}
           </div>
         </Card>
 
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs col-span-2">
-          <div className="flex items-center justify-between pb-1 sm:pb-2">
-            <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs col-span-2">
+          <div className="flex items-center justify-between pb-1">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Year Progress
             </span>
-            <span className="text-xs font-bold text-primary">
-              {activeProgress}% Completed
+            <span className="text-[11px] font-bold text-primary">
+              {isLoading ? <Skeleton className="h-3.5 w-14" /> : `${activeProgress}% Completed`}
             </span>
           </div>
-          <div className="space-y-1.5">
-            <div className="w-full bg-surface rounded-full h-2 sm:h-2.5 overflow-hidden border border-border-subtle">
+          <div className="space-y-1">
+            <div className="w-full bg-surface rounded-full h-1.5 sm:h-2 overflow-hidden border border-border-subtle">
               <div
                 className="bg-primary h-full rounded-full transition-all duration-500 ease-out"
                 style={{ width: `${activeProgress}%` }}
               />
             </div>
-            <div className="flex justify-between text-[10px] sm:text-[11px] text-muted-foreground">
+            <div className="flex justify-between text-[9px] sm:text-[10px] text-muted-foreground">
               <span className="truncate">
-                Starts:{" "}
+                Start:{" "}
                 {activeSessionObj
                   ? new Date(activeSessionObj.startDate).toLocaleDateString("en-US", {
                       month: "short",
@@ -144,7 +133,7 @@ export default function SessionsPage() {
                   : "N/A"}
               </span>
               <span className="truncate">
-                Ends:{" "}
+                End:{" "}
                 {activeSessionObj
                   ? new Date(activeSessionObj.endDate).toLocaleDateString("en-US", {
                       month: "short",
@@ -158,31 +147,51 @@ export default function SessionsPage() {
         </Card>
       </div>
 
-      {isError ? (
-        <Card className="p-8 text-center bg-destructive-subtle border-destructive-border text-destructive-subtle-foreground">
-          <AlertCircle className="w-10 h-10 mx-auto mb-2 opacity-80" />
-          <h2 className="text-base font-bold">Failed to load academic sessions</h2>
-          <p className="text-xs mt-1">{error?.message || "Please check your network or database connection."}</p>
-        </Card>
-      ) : !isLoading && sessions.length === 0 ? (
-        <Card className="p-12 text-center border-dashed border-2">
-          <div className="max-w-md mx-auto space-y-3">
-            <div className="w-12 h-12 bg-primary-subtle text-primary rounded-2xl flex items-center justify-center mx-auto">
-              <Calendar className="w-6 h-6" />
-            </div>
-            <h2 className="text-lg font-bold text-foreground">No Academic Sessions Yet</h2>
-            <p className="text-xs text-muted-foreground">
-              Get started by creating your institution&apos;s first academic year session (e.g. 2025-26).
-            </p>
-            <div className="pt-2">
-              <Button onClick={() => openModal("session.upsert", {})}>
-                Create First Session
-              </Button>
-            </div>
+      <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
+        {isError ? (
+          <Card className="p-6 text-center bg-destructive-subtle border-destructive-border text-destructive-subtle-foreground">
+            <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-80" />
+            <h2 className="text-sm font-bold">Failed to load academic sessions</h2>
+            <p className="text-xs mt-1">{error?.message || "Please check your network or database connection."}</p>
+          </Card>
+        ) : isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Card key={i} className="border-border-subtle bg-card p-4 space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <Skeleton className="w-8 h-8 rounded-lg shrink-0" />
+                  <div className="space-y-1 flex-1">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-3 w-16" />
+                  </div>
+                </div>
+                <div className="p-2.5 bg-surface rounded-lg space-y-1.5">
+                  <Skeleton className="h-3 w-full" />
+                  <Skeleton className="h-3 w-3/4" />
+                </div>
+                <Skeleton className="h-7 w-full rounded" />
+              </Card>
+            ))}
           </div>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        ) : sessions.length === 0 ? (
+          <Card className="p-8 text-center border-dashed border-2">
+            <div className="max-w-md mx-auto space-y-3">
+              <div className="w-10 h-10 bg-primary-subtle text-primary rounded-xl flex items-center justify-center mx-auto">
+                <Calendar className="w-5 h-5" />
+              </div>
+              <h2 className="text-base font-bold text-foreground">No Academic Sessions Yet</h2>
+              <p className="text-xs text-muted-foreground">
+                Get started by creating your institution&apos;s first academic year session.
+              </p>
+              <div className="pt-2">
+                <Button size="sm" onClick={() => openModal("session.upsert", {})}>
+                  Create First Session
+                </Button>
+              </div>
+            </div>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {sessions.map((session) => {
             const isCurrent = session._id === activeSessionObj?._id;
             const start = new Date(session.startDate).getTime();
@@ -337,6 +346,7 @@ export default function SessionsPage() {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }

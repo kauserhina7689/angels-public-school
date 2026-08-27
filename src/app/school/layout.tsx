@@ -1,7 +1,8 @@
 import { SchoolSidebar } from "@/components/school/sidebar";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { authenticateUser } from "@/server/actions/auth";
-import { getSessions } from "@/server/actions/admin/getdata";
+import { connectDB } from "@/server/DB";
+import { listSessionsService } from "@/server/services/session/list-sessions.service";
 import { getCurrentSession } from "@/server/actions/school/session";
 import { ModalRenderer } from "@/components/modals/ModalRenderer";
 import { redirect } from "next/navigation";
@@ -12,16 +13,16 @@ async function SchoolLayout({ children }: { children: React.ReactNode }) {
   if (!isAuthenticated) redirect("/login");
   if (isAuthenticated.role === "student") redirect("/student");
 
-  const [sessionsResult, currentSessionResult] = await Promise.all([
-    getSessions(),
+  await connectDB();
+  const [sessions, currentSessionResult] = await Promise.all([
+    listSessionsService(),
     getCurrentSession(),
   ]);
 
-  const sessions = sessionsResult?.sessions || [];
   const currentSessionId = currentSessionResult || undefined;
 
   return (
-    <SidebarProvider>
+    <SidebarProvider className="h-svh max-h-svh overflow-hidden">
       <SchoolSidebar
         sessions={sessions}
         currentSessionId={currentSessionId}
@@ -30,8 +31,8 @@ async function SchoolLayout({ children }: { children: React.ReactNode }) {
           email: "admin@schoolerp.com",
         }}
       />
-      <SidebarInset className="min-w-0 max-w-full">
-        <div className="flex-1 p-4 md:px-6 md:py-5 lg:px-8 lg:py-6">
+      <SidebarInset className="min-w-0 max-w-full h-svh max-h-svh overflow-hidden flex flex-col bg-background">
+        <div className="flex-1 flex flex-col min-h-0 p-3 sm:p-4 md:px-5 md:py-3.5 lg:px-6 lg:py-4 overflow-hidden">
           {children}
         </div>
       </SidebarInset>

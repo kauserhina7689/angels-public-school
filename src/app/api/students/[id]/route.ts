@@ -4,6 +4,7 @@ import { withSession } from "@/server/http/auth";
 import { ok } from "@/server/http/response";
 import { getStudentService } from "@/server/services/student/get-student.service";
 import { updateStudentService } from "@/server/services/student/update-student.service";
+import { deleteStudentService } from "@/server/services/student/delete-student.service";
 import { updateStudentInputSchema } from "@/server/validators/student.validator";
 import { AppError, HttpStatus } from "@/server/http/errors";
 
@@ -32,5 +33,13 @@ export const PATCH = route<Params>(
 
     await updateStudentService(id, sessionId, input, file instanceof File ? file : null);
     return ok(null, "Updated student successfully");
+  })
+);
+
+export const DELETE = route<Params>(
+  withSession<Params>(async (req, { params }) => {
+    const { id } = await params;
+    await deleteStudentService(id);
+    return ok(null, "Student deleted successfully");
   })
 );

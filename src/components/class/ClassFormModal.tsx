@@ -23,16 +23,18 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useIsModalOpen, useModal, useModalProps } from "@/stores/modal.store";
 import { classFormSchema, ClassFormData, useSaveClass } from "@/features/class";
 
 const EMPTY_VALUES: ClassFormData = {
   class_name: "",
+  category: "Standard",
   _id: "new",
   subjects: [
-    { name: "Mathematics", _id: "new" },
-    { name: "English", _id: "new" },
-    { name: "Science", _id: "new" },
+    { name: "Mathematics", evaluationType: "number", _id: "new" },
+    { name: "English", evaluationType: "number", _id: "new" },
+    { name: "Science", evaluationType: "number", _id: "new" },
   ],
 };
 
@@ -69,7 +71,7 @@ export function ClassFormModal() {
     if (!isOpen) return;
     form.reset(
       cls
-        ? { class_name: cls.class_name, subjects: cls.subjects, _id: cls._id }
+        ? { class_name: cls.class_name, category: cls.category || "Standard", subjects: cls.subjects.map(s => ({...s, evaluationType: s.evaluationType || "number"})), _id: cls._id }
         : EMPTY_VALUES
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,7 +94,7 @@ export function ClassFormModal() {
 
   const handleAddPreset = (presetName: string) => {
     if (!currentSubjectNames.includes(presetName.toLowerCase())) {
-      append({ name: presetName, _id: "new" });
+      append({ name: presetName, evaluationType: "number", _id: "new" });
     }
   };
 
@@ -122,7 +124,7 @@ export function ClassFormModal() {
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
               <FormField
                 control={form.control}
                 name="class_name"
@@ -147,6 +149,31 @@ export function ClassFormModal() {
                 )}
               />
 
+              <FormField
+                control={form.control}
+                name="category"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs font-semibold text-foreground">Class Category</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="bg-surface h-10 border-border-subtle">
+                          <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="Standard">Standard (Class 1-12)</SelectItem>
+                        <SelectItem value="PrePrimary">Pre-Primary (Nursery, LKG, UKG)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription className="text-[11px] text-muted-foreground">
+                      Determines the exam structure applied to this class.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <FormLabel className="text-xs font-semibold text-foreground">
@@ -156,7 +183,7 @@ export function ClassFormModal() {
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => append({ name: "", _id: "new" })}
+                    onClick={() => append({ name: "", evaluationType: "number", _id: "new" })}
                     className="h-7 px-2.5 text-xs text-primary hover:bg-primary-subtle"
                   >
                     <Plus className="h-3.5 w-3.5 mr-1" /> Add Subject
@@ -216,10 +243,27 @@ export function ClassFormModal() {
                               <FormControl>
                                 <Input
                                   placeholder={`Subject #${index + 1} (e.g. Science)`}
-                                  className="bg-surface h-9 text-xs border-border-subtle"
+                                  className="bg-surface h-9 text-xs border-border-subtle flex-1 min-w-[120px]"
                                   {...subjectField}
                                 />
                               </FormControl>
+                              <FormField
+                                control={form.control}
+                                name={`subjects.${index}.evaluationType` as const}
+                                render={({ field: typeField }) => (
+                                  <Select onValueChange={typeField.onChange} defaultValue={typeField.value || "number"}>
+                                    <FormControl>
+                                      <SelectTrigger className="w-[110px] h-9 text-xs bg-surface border-border-subtle shrink-0">
+                                        <SelectValue placeholder="Type" />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      <SelectItem value="number">Number</SelectItem>
+                                      <SelectItem value="grade">Grade</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                              />
                               <Button
                                 type="button"
                                 variant="ghost"

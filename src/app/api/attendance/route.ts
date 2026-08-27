@@ -8,12 +8,21 @@ import { markAttendanceSchema } from "@/server/validators/attendance.validator";
 export const POST = route(
   withSession(async (req: NextRequest) => {
     const body = await req.json();
+    console.log("=== INCOMING POST /api/attendance ===");
+    console.log("BODY:", JSON.stringify(body, null, 2));
+
     const input = markAttendanceSchema.parse(body);
+    console.log("PARSED INPUT:", JSON.stringify(input, null, 2));
+
     const result = await markAttendanceService(input);
+    console.log("SERVICE RESULT:", result);
+
+    const totalProcessed = result.upserted + result.deleted;
     const message =
-      result.inserted === 0
-        ? "No new attendance. All already marked."
-        : `Marked ${result.inserted} students absent.`;
+      totalProcessed === 0
+        ? "Attendance records are already up to date."
+        : `Successfully saved attendance (${result.upserted} saved, ${result.deleted} reset to default present).`;
+
     return ok(result, message);
   })
 );

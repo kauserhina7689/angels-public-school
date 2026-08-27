@@ -1,38 +1,67 @@
 import { Types } from "mongoose";
-import { getISTMiddayDate } from "@/lib/utils";
-import { AttendanceModel } from "@/server/DB/models/attendance";
 import { MarkAttendanceInput } from "@/server/validators/attendance.validator";
+import { AttendanceModel } from "@/server/DB/models/attendance";
+import { getISTMiddayDate } from "@/lib/utils";
 
-export async function markAttendanceService(input: MarkAttendanceInput): Promise<{ inserted: number }> {
-  const { absentStudents, presentStudents, date } = input;
-  const istDate = getISTMiddayDate(date);
+export async function markAttendanceService(input: MarkAttendanceInput) {
+  const { records } = input;
+  const operations: any[] = [];
+  let upsertedCount = 0;
+  let deletedCount = 0;
 
-  const existing = await AttendanceModel.find({
-    date: istDate,
-    student_id: { $in: absentStudents.map((r) => r.student_id) },
-    class_id: { $in: absentStudents.map((r) => r.class_id) },
-  }).select("student_id class_id");
+  console.log("--- markAttendanceService Start ---");
+  console.log(`Processing ${records.length} records`);
 
-  const existingSet = new Set(existing.map((doc) => `${doc.student_id}-${doc.class_id}`));
+  for (const r of records) {
+    if (!Types.ObjectId.isValid(r.student_id) || !Types.ObjectId.isValid(r.class_id)) {
+      console.log(`Invalid ObjectId skipped: student=${r.student_id}, class=${r.class_id}`);
+      continue;
+    }
 
-  const filteredDocs = absentStudents
-    .filter(({ student_id, class_id }) => !existingSet.has(`${student_id}-${class_id}`))
-    .map(({ student_id, class_id }) => ({
-      student_id: new Types.ObjectId(student_id),
-      class_id: new Types.ObjectId(class_id),
-      date: new Date(istDate),
-    }));
+    const filter = {
+      student_id: new Types.ObjectId(r.student_id),
+      class_id: new Types.ObjectId(r.class_id),
+      date: getISTMiddayDate(r.date),
+    };
+    
+    console.log(`Record processing: status=${r.status}, student=${r.student_id}, date=${r.date}, evaluatedDate=${filter.date.toISOString()}`);
 
-  await AttendanceModel.deleteMany({
-    date: istDate,
-    student_id: { $in: presentStudents.map((s) => new Types.ObjectId(s.student_id)) },
-    class_id: { $in: presentStudents.map((s) => new Types.ObjectId(s.class_id)) },
-  });
-
-  if (filteredDocs.length === 0) {
-    return { inserted: 0 };
+    if (r.status === "present") {
+      // "present" is the default — delete any explicit DB record to save space
+      operations.push({
+        deleteMany: { filter },
+      });
+      deletedCount++;
+    } else {
+      // "absent" or "leave" — persist exception in DB
+      operations.push({
+        updateOne: {
+          filter,
+          update: {
+            $set: {
+              status: r.status,
+            },
+          },
+          upsert: true,
+        },
+      });
+      upsertedCount++;
+    }
   }
 
-  await AttendanceModel.insertMany(filteredDocs);
-  return { inserted: filteredDocs.length };
+  console.log(`Operations built: ${operations.length}`);
+
+  if (operations.length > 0) {
+    // MongoDB bulkWrite has a limit of 100,000 operations, batch them if needed
+    const BATCH_SIZE = 500;
+    for (let i = 0; i < operations.length; i += BATCH_SIZE) {
+      const batch = operations.slice(i, i + BATCH_SIZE);
+      const res = await AttendanceModel.bulkWrite(batch, { ordered: false });
+      console.log(`BulkWrite batch ${i / BATCH_SIZE + 1} completed`, res);
+    }
+  }
+
+  console.log("--- markAttendanceService End ---");
+
+  return { upserted: upsertedCount, deleted: deletedCount };
 }

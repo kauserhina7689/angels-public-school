@@ -2,48 +2,37 @@ import MarkspageSelector from "@/components/school/buttons/MarkspageSelector";
 import MarksPage from "@/components/school/pages/Marks.page";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/common/page-header";
-import { getSessions } from "@/server/actions/admin/getdata";
-import { getClasses } from "@/server/actions/school/getClasses";
+import { requireSessions } from "@/server/guards/require-sessions";
 import mongoose from "mongoose";
-import { redirect } from "next/navigation";
 
 export default async function MarksPageServer({
   searchParams,
 }: {
   searchParams: Promise<{
-    classname: string;
-    subject: string;
-    exam: string;
+    classname?: string;
+    subject?: string;
+    exam?: string;
   }>;
 }) {
-  const sessions = await getSessions();
-
-  if (sessions.sessions.length === 0)
-    redirect("/school/sessions?message=Please create a session first");
-  const classes = await getClasses();
-  if (classes.length === 0)
-    redirect(
-      "/school/classes?message=Please add classes to the current session"
-    );
+  await requireSessions();
   const params = await searchParams;
-  const currentClass = mongoose.Types.ObjectId.isValid(params.classname)
+  const currentClass = params.classname && mongoose.Types.ObjectId.isValid(params.classname)
     ? params.classname
-    : "";
+    : undefined;
 
-  const currentSubject = mongoose.Types.ObjectId.isValid(params.subject)
+  const currentSubject = params.subject && mongoose.Types.ObjectId.isValid(params.subject)
     ? params.subject
-    : "";
+    : undefined;
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
       <PageHeader
         title="Add/View Subject Marks"
         description="Record and edit student examination marks per class and subject"
       />
-      <Card>
+      <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs border-border-subtle bg-card">
         <MarkspageSelector
           currentSubject={currentSubject}
-          classes={classes}
           currentClass={currentClass}
         />
         <MarksPage />

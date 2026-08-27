@@ -35,7 +35,11 @@ const MarksSchema = new Schema<MarksDocument>({
   examType: {
     type: String,
     required: true,
-    enum: ["unitTest1", "unitTest2", "halfYearlyExam", "annualFinal"],
+    enum: [
+      "unitTest1", "unitTest2", "halfYearlyExam", "annualFinal", 
+      "quarterly", "halfYearly", "annual",
+      "term1", "term2", "term3"
+    ],
     trim: true,
   },
   absent: {
