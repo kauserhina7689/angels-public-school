@@ -13,6 +13,13 @@ export interface studentType {
   dob: Date;
   image_url: string;
   image_public_id: string;
+  academicStatus?: "active" | "passed_out" | "left_school";
+  exitDetails?: {
+    reason?: string;
+    date?: Date;
+    fromSessionId?: string | Types.ObjectId;
+    fromClassId?: string | Types.ObjectId;
+  };
 }
 
 export interface marksType {

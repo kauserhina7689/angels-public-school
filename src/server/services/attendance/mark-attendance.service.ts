@@ -5,7 +5,7 @@ import { getISTMiddayDate } from "@/lib/utils";
 
 export async function markAttendanceService(input: MarkAttendanceInput) {
   const { records } = input;
-  const operations: any[] = [];
+  const operations: Parameters<typeof AttendanceModel.bulkWrite>[0] = [];
   let upsertedCount = 0;
   let deletedCount = 0;
 

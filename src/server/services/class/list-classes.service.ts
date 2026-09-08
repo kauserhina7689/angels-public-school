@@ -19,6 +19,6 @@ export async function listClassesService(sessionId: string): Promise<ClassSummar
     category,
     _id: (_id as mongoose.Types.ObjectId).toString(),
     students: (students as unknown as mongoose.Types.ObjectId[]).map((st) => st.toString()),
-    subjects: subjects.map(({ name, _id, evaluationType }) => ({ name, _id: _id!.toString(), evaluationType: evaluationType as any })),
+    subjects: subjects.map(({ name, _id, evaluationType }) => ({ name, _id: _id!.toString(), evaluationType: evaluationType as "number" | "grade" })),
   }));
 }

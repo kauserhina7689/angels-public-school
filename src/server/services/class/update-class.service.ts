@@ -18,8 +18,8 @@ export async function updateClassService(classId: string, input: ClassInput): Pr
     .filter((s) => mongoose.Types.ObjectId.isValid(s._id))
     .map((s) => ({ name: s.name, evaluationType: s.evaluationType, _id: new mongoose.Types.ObjectId(s._id) }));
 
-  updated.subjects = oldSubjects as any;
-  newSubjects.forEach((s) => updated.subjects.push({ name: s.name, evaluationType: s.evaluationType as any }));
+  updated.subjects = oldSubjects as typeof updated.subjects;
+  newSubjects.forEach((s) => updated.subjects.push({ name: s.name, evaluationType: s.evaluationType }));
 
   await updated.save();
 }

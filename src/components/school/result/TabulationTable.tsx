@@ -37,8 +37,8 @@ export const TabulationTable: React.FC<Props> = ({ students, classCategory }) =>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm mb-4 bg-slate-50 p-3 border rounded">
               <div><span className="font-semibold text-muted-foreground text-xs">Name:</span> <br/>{student.name}</div>
               <div><span className="font-semibold text-muted-foreground text-xs">Roll No:</span> <br/>{student.rollnumber}</div>
-              <div><span className="font-semibold text-muted-foreground text-xs">Father's Name:</span> <br/>{student.fatherName}</div>
-              <div><span className="font-semibold text-muted-foreground text-xs">Mother's Name:</span> <br/>{student.motherName}</div>
+              <div><span className="font-semibold text-muted-foreground text-xs">Father&apos;s Name:</span> <br/>{student.fatherName}</div>
+              <div><span className="font-semibold text-muted-foreground text-xs">Mother&apos;s Name:</span> <br/>{student.motherName}</div>
               
               <div><span className="font-semibold text-muted-foreground text-xs">DOB:</span> <br/>{student.dob ? new Date(student.dob).toLocaleDateString() : 'N/A'}</div>
               <div><span className="font-semibold text-muted-foreground text-xs">Blood Group:</span> <br/>{student.bloodGroup || 'N/A'}</div>

@@ -59,7 +59,7 @@ export async function getTabulationService(sessionId: string, classId: string): 
       }
       subjectMarks[subjectId] = { 
         subject_name: subject.name, 
-        evaluationType: (subject as any).evaluationType || "number", 
+        evaluationType: subject.evaluationType || "number", 
         exam 
       };
     }

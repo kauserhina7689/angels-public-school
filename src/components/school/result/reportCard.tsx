@@ -22,16 +22,7 @@ interface ExamTotal {
   percentage: string;
 }
 
-interface AttendanceData {
-  totalWorkingDays: number;
-  daysPresent: number;
-  percentage: string;
-}
-
 const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
-  // State for editable attendance
-  
-
   // State for remarks
   const [remarks, setRemarks] = useState<string>(
     "Good academic performance. Shows consistent effort and improvement.",

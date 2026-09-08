@@ -24,6 +24,7 @@ import {
   Sparkles,
   Layers,
   ArrowRight,
+  ArrowRightLeft,
   AlertCircle,
   Check,
   Plus,
@@ -69,10 +70,18 @@ export default function SessionsPage() {
         title="Academic Sessions"
         description="Configure academic years, term timelines, and manage active session"
       >
-        <Button className="h-8 text-xs shadow-2xs" size="sm" onClick={() => openModal("session.upsert", {})}>
-          <Plus className="w-3.5 h-3.5 mr-1.5" />
-          Add New Session
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" className="h-8 text-xs shadow-2xs" size="sm" asChild>
+            <Link href="/school/rollover">
+              <ArrowRightLeft className="w-3.5 h-3.5 mr-1.5" />
+              Rollover & Promotion
+            </Link>
+          </Button>
+          <Button className="h-8 text-xs shadow-2xs" size="sm" onClick={() => openModal("session.upsert", {})}>
+            <Plus className="w-3.5 h-3.5 mr-1.5" />
+            Add New Session
+          </Button>
+        </div>
       </PageHeader>
 
       {/* Summary KPI Cards - Small & Space-Efficient */}
