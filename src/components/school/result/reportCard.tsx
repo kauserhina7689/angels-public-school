@@ -290,7 +290,7 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
                 className="border border-black p-2 text-center font-semibold border-t-0"
                 colSpan={2}
               >
-                {getExamLabel(examType).toUpperCase()}
+                {getExamLabel(examType, classCategory).toUpperCase()}
               </th>
             ))}
             <th

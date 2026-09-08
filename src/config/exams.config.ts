@@ -53,6 +53,10 @@ export function getExamsForCategory(category?: string) {
   return EXAMS_CONFIG[CLASS_CATEGORIES.STANDARD].exams;
 }
 
+export function isExamValidForCategory(examType: string, category?: string): boolean {
+  return Object.prototype.hasOwnProperty.call(getExamsForCategory(category), examType);
+}
+
 export function getAllExamTypes(): string[] {
   return [
     ...Object.keys(EXAMS_CONFIG[CLASS_CATEGORIES.PRE_PRIMARY].exams),
@@ -60,22 +64,12 @@ export function getAllExamTypes(): string[] {
   ];
 }
 
-export function getExamMaxMarks(examType: string): number {
-  if (EXAMS_CONFIG[CLASS_CATEGORIES.PRE_PRIMARY].exams[examType as keyof typeof EXAMS_CONFIG['PrePrimary']['exams']]) {
-    return EXAMS_CONFIG[CLASS_CATEGORIES.PRE_PRIMARY].exams[examType as keyof typeof EXAMS_CONFIG['PrePrimary']['exams']].maxMarks;
-  }
-  if (EXAMS_CONFIG[CLASS_CATEGORIES.STANDARD].exams[examType as keyof typeof EXAMS_CONFIG['Standard']['exams']]) {
-    return EXAMS_CONFIG[CLASS_CATEGORIES.STANDARD].exams[examType as keyof typeof EXAMS_CONFIG['Standard']['exams']].maxMarks;
-  }
-  return 100; // fallback
+export function getExamMaxMarks(examType: string, category?: string): number {
+  const exams = getExamsForCategory(category) as Record<string, { label: string; maxMarks: number }>;
+  return exams[examType]?.maxMarks ?? 100; // fallback
 }
 
-export function getExamLabel(examType: string): string {
-  if (EXAMS_CONFIG[CLASS_CATEGORIES.PRE_PRIMARY].exams[examType as keyof typeof EXAMS_CONFIG['PrePrimary']['exams']]) {
-    return EXAMS_CONFIG[CLASS_CATEGORIES.PRE_PRIMARY].exams[examType as keyof typeof EXAMS_CONFIG['PrePrimary']['exams']].label;
-  }
-  if (EXAMS_CONFIG[CLASS_CATEGORIES.STANDARD].exams[examType as keyof typeof EXAMS_CONFIG['Standard']['exams']]) {
-    return EXAMS_CONFIG[CLASS_CATEGORIES.STANDARD].exams[examType as keyof typeof EXAMS_CONFIG['Standard']['exams']].label;
-  }
-  return examType;
+export function getExamLabel(examType: string, category?: string): string {
+  const exams = getExamsForCategory(category) as Record<string, { label: string; maxMarks: number }>;
+  return exams[examType]?.label ?? examType;
 }

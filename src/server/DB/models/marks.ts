@@ -32,14 +32,12 @@ const MarksSchema = new Schema<MarksDocument>({
     required: true,
     min: 0,
   },
+  // Not constrained by a schema enum: which exam keys are valid depends on the
+  // owning Class's category (see src/config/exams.config.ts) and is enforced
+  // in the marks services, not here.
   examType: {
     type: String,
     required: true,
-    enum: [
-      "unitTest1", "unitTest2", "halfYearlyExam", "annualFinal", 
-      "quarterly", "halfYearly", "annual",
-      "term1", "term2", "term3"
-    ],
     trim: true,
   },
   absent: {

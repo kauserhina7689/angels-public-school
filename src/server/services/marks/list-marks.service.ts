@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { getExamMaxMarks } from "@/config/exams.config";
+import { getExamMaxMarks, isExamValidForCategory } from "@/config/exams.config";
 import { ClassModel } from "@/server/DB/models/Class";
 import { MarksModel } from "@/server/DB/models/marks";
 import { StudentDocument } from "@/server/DB/models/student";
@@ -31,7 +31,15 @@ export async function listMarksService({ classname, subject, exam }: ListMarksQu
     throw new AppError("No students found for the selected class.", HttpStatus.NOT_FOUND);
   }
 
-  const max = getExamMaxMarks(exam);
+  if (!isExamValidForCategory(exam, cls.category)) {
+    throw new AppError(
+      `Exam "${exam}" is not valid for class category "${cls.category}".`,
+      HttpStatus.BAD_REQUEST,
+      [{ field: "exam", message: `Not a valid exam for this class's category.` }]
+    );
+  }
+
+  const max = getExamMaxMarks(exam, cls.category);
 
   const existingMarks = await MarksModel.find({
     examType: exam,

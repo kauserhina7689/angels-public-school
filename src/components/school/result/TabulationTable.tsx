@@ -58,7 +58,7 @@ export const TabulationTable: React.FC<Props> = ({ students, classCategory }) =>
                     {examTypes.map((examType) => (
                       <React.Fragment key={examType}>
                         <th className="border p-2 text-center text-xs text-muted-foreground">Max</th>
-                        <th className="border p-2 text-center">{getExamLabel(examType)}</th>
+                        <th className="border p-2 text-center">{getExamLabel(examType, classCategory)}</th>
                       </React.Fragment>
                     ))}
                     <th className="border p-2 text-center text-xs text-muted-foreground">Max Total</th>

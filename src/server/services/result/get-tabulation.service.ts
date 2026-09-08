@@ -55,7 +55,7 @@ export async function getTabulationService(sessionId: string, classId: string): 
       const forSubject = studentMarks.filter((m) => m.subject_id === subjectId);
       const exam: Record<string, { max: number; obtained: number }> = {};
       for (const mark of forSubject) {
-        exam[mark.examType] = { max: getExamMaxMarks(mark.examType), obtained: mark.obtained };
+        exam[mark.examType] = { max: getExamMaxMarks(mark.examType, cls.category), obtained: mark.obtained };
       }
       subjectMarks[subjectId] = { 
         subject_name: subject.name, 
