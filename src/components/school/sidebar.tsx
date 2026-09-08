@@ -27,6 +27,7 @@ import {
   Calendar1Icon,
   ScrollText,
   ArrowRightLeft,
+  ListOrdered,
 } from "lucide-react";
 import NavLink from "../common/NavBarLink";
 import { SessionSwitcher } from "./session-switcher";
@@ -66,6 +67,11 @@ export const menuGroups = [
         title: "Attendance",
         href: "/school/attendance",
         icon: ClipboardCheck,
+      },
+      {
+        title: "Roll Numbers",
+        href: "/school/roll-numbers",
+        icon: ListOrdered,
       },
       {
         title: "Rollover & Promotion",
