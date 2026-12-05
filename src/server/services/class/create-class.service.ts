@@ -5,7 +5,8 @@ export async function createClassService(sessionId: string, input: ClassInput): 
   await ClassModel.create({
     class_name: input.class_name,
     category: input.category,
-    subjects: input.subjects.map((s) => ({ name: s.name, evaluationType: s.evaluationType })),
+    subjects: input.subjects.map((s) => ({ name: s.name, evaluationType: s.evaluationType, isOptional: s.isOptional })),
+    teacherIds: input.teacherIds,
     session: sessionId,
   });
 }

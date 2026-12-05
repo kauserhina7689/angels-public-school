@@ -7,13 +7,15 @@ import { updateStudentService } from "@/server/services/student/update-student.s
 import { deleteStudentService } from "@/server/services/student/delete-student.service";
 import { updateStudentInputSchema } from "@/server/validators/student.validator";
 import { AppError, HttpStatus } from "@/server/http/errors";
+import { requireRole } from "@/server/auth/authorization";
 
 interface Params {
   params: Promise<{ id: string }>;
 }
 
 export const GET = route<Params>(
-  withSession<Params>(async (req, { params }) => {
+  withSession<Params>(async (req, { params }, { user }) => {
+    requireRole(user, "admin");
     const { id } = await params;
     const student = await getStudentService(id);
     return ok(student, "Fetched student successfully");
@@ -21,7 +23,8 @@ export const GET = route<Params>(
 );
 
 export const PATCH = route<Params>(
-  withSession<Params>(async (req: NextRequest, { params }, { sessionId }) => {
+  withSession<Params>(async (req: NextRequest, { params }, { sessionId, user }) => {
+    requireRole(user, "admin");
     const { id } = await params;
     const form = await req.formData();
     const raw = form.get("data");
@@ -37,7 +40,8 @@ export const PATCH = route<Params>(
 );
 
 export const DELETE = route<Params>(
-  withSession<Params>(async (req, { params }) => {
+  withSession<Params>(async (req, { params }, { user }) => {
+    requireRole(user, "admin");
     const { id } = await params;
     await deleteStudentService(id);
     return ok(null, "Student deleted successfully");

@@ -11,7 +11,7 @@ export default async function StudentLayout({
 }) {
   const isAuthenticated = await authenticateUser();
   if (!isAuthenticated) redirect("/login");
-  if (isAuthenticated.role === "school") redirect("/school");
+  if (isAuthenticated.role !== "student") redirect("/school");
 
   return (
     <SidebarProvider>

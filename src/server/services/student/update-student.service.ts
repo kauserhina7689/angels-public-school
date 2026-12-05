@@ -1,10 +1,12 @@
 import mongoose from "mongoose";
 import { ClassModel } from "@/server/DB/models/Class";
 import { StudentModel } from "@/server/DB/models/student";
+import { ClassStudentRelationModel } from "@/server/DB/models/ClassStudentRelation";
+import { MarksModel } from "@/server/DB/models/marks";
+import { AttendanceModel } from "@/server/DB/models/attendance";
 import { deleteFromCloudinary, uploadCloudinary } from "@/lib/cloudinary";
 import { UpdateStudentInput } from "@/server/validators/student.validator";
 import { AppError, HttpStatus } from "@/server/http/errors";
-import { removeStudentFromClassService } from "./remove-student-from-class.service";
 
 export async function updateStudentService(
   studentId: string,
@@ -38,40 +40,50 @@ export async function updateStudentService(
 
     if (file) {
       const { public_id, secure_url } = await uploadCloudinary(file);
-      await deleteFromCloudinary(existing.image_public_id);
+      if (existing.image_public_id) {
+        await deleteFromCloudinary(existing.image_public_id);
+      }
       existing.image_public_id = public_id;
       existing.image_url = secure_url;
+      await existing.save({ session });
     }
+
+    const studentObjId = new mongoose.Types.ObjectId(studentId);
+    const sessionObjId = new mongoose.Types.ObjectId(sessionId);
+    const classObjId = new mongoose.Types.ObjectId(class_id);
 
     if (class_id === oldClassId) {
-      existing.classes = existing.classes.map((c) =>
-        (c.class_id as mongoose.Types.ObjectId).toString() === class_id
-          ? { ...c, rollnumber: rollnumber.toString() }
-          : c
+      // Update rollnumber in junction
+      await ClassStudentRelationModel.updateOne(
+        { student_id: studentObjId, session_id: sessionObjId },
+        { $set: { rollnumber: rollnumber.toString().trim(), class_id: classObjId } },
+        { session, upsert: true }
       );
-      await existing.save({ session });
-      await session.commitTransaction();
     } else {
-      existing.classes.push({
-        class_id: new mongoose.Types.ObjectId(class_id),
-        session_id: new mongoose.Types.ObjectId(sessionId),
-        rollnumber: rollnumber.toString(),
-      });
-
-      const newClass = await ClassModel.findById(class_id);
+      const newClass = await ClassModel.findById(class_id).session(session);
       if (!newClass) throw new AppError("New class does not exist", HttpStatus.NOT_FOUND);
 
-      newClass.students.push(new mongoose.Types.ObjectId(existing._id as mongoose.Types.ObjectId));
-      await newClass.save({ session });
-      await existing.save({ session });
-      await session.commitTransaction();
+      // Update junction record to point to new class
+      await ClassStudentRelationModel.findOneAndUpdate(
+        { student_id: studentObjId, session_id: sessionObjId },
+        {
+          $set: {
+            class_id: classObjId,
+            rollnumber: rollnumber.toString().trim(),
+          },
+        },
+        { session, upsert: true }
+      );
 
-      await removeStudentFromClassService({
-        classId: oldClassId,
-        studentId,
-        deleteIfEmptyClass: false,
-      });
+      // Remove marks and attendance associated with old class if oldClassId was provided
+      if (oldClassId && mongoose.Types.ObjectId.isValid(oldClassId)) {
+        const oldClassObjId = new mongoose.Types.ObjectId(oldClassId);
+        await MarksModel.deleteMany({ student_id: studentObjId, class_id: oldClassObjId }, { session });
+        await AttendanceModel.deleteMany({ student_id: studentObjId, class_id: oldClassObjId }, { session });
+      }
     }
+
+    await session.commitTransaction();
   } catch (error) {
     await session.abortTransaction();
     throw error;

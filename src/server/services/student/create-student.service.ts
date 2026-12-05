@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import { ClassModel } from "@/server/DB/models/Class";
 import { StudentModel } from "@/server/DB/models/student";
+import { ClassStudentRelationModel } from "@/server/DB/models/ClassStudentRelation";
 import { hashPassword } from "@/server/utils/password";
 import { uploadCloudinary } from "@/lib/cloudinary";
 import { StudentInput } from "@/server/validators/student.validator";
@@ -20,16 +20,14 @@ export async function createStudentService(
     password,
     image_public_id: public_id,
     image_url: secure_url,
-    classes: [
-      {
-        class_id: new mongoose.Types.ObjectId(class_id),
-        session_id: new mongoose.Types.ObjectId(sessionId),
-        rollnumber: rollnumber.toString(),
-      },
-    ],
+    academicStatus: "active",
   });
 
-  const studentClass = await ClassModel.findById(class_id);
-  studentClass?.students.push(newStudent._id as mongoose.Types.ObjectId);
-  await studentClass?.save();
+  await ClassStudentRelationModel.create({
+    student_id: newStudent._id,
+    class_id: new mongoose.Types.ObjectId(class_id),
+    session_id: new mongoose.Types.ObjectId(sessionId),
+    rollnumber: rollnumber.toString().trim(),
+    enrolledVia: "admission",
+  });
 }

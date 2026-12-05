@@ -1,6 +1,11 @@
 import { api } from "@/lib/axios";
 import { ApiSuccess } from "@/types/api";
-import { StudentProfile, StudentDirectoryItem } from "./types.student";
+import {
+  StudentProfile,
+  ListStudentsResponse,
+  ListStudentsParams,
+  StudentSearchResult,
+} from "./types.student";
 import { StudentFormData } from "./schema.student";
 
 function toFormData(data: Omit<StudentFormData, "_id">, extra?: Record<string, string>) {
@@ -13,8 +18,20 @@ function toFormData(data: Omit<StudentFormData, "_id">, extra?: Record<string, s
   return form;
 }
 
-export async function listStudents(): Promise<ApiSuccess<StudentDirectoryItem[]>> {
-  return api.get("/students");
+export async function listStudents(
+  params?: ListStudentsParams
+): Promise<ApiSuccess<ListStudentsResponse>> {
+  return api.get("/students", { params });
+}
+
+export async function searchStudents(
+  query: string,
+  classId?: string,
+  limit: number = 15
+): Promise<ApiSuccess<StudentSearchResult[]>> {
+  return api.get("/students/search", {
+    params: { q: query, classId, limit },
+  });
 }
 
 export async function getStudent(id: string): Promise<ApiSuccess<StudentProfile>> {
@@ -39,4 +56,19 @@ export async function updateStudent(
 
 export async function deleteStudent(id: string): Promise<ApiSuccess<null>> {
   return api.delete(`/students/${id}`);
+}
+
+export async function unenrollStudent(id: string): Promise<ApiSuccess<null>> {
+  return api.delete(`/students/${id}/unenroll`);
+}
+
+export interface UpdateStudentStatusParams {
+  id: string;
+  status: "active" | "passed_out" | "left_school";
+  reason?: string;
+  date?: string;
+}
+
+export async function updateStudentStatus({ id, ...data }: UpdateStudentStatusParams): Promise<ApiSuccess<null>> {
+  return api.patch(`/students/${id}/status`, data);
 }

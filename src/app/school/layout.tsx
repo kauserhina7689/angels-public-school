@@ -27,8 +27,9 @@ async function SchoolLayout({ children }: { children: React.ReactNode }) {
         sessions={sessions}
         currentSessionId={currentSessionId}
         user={{
-          name: "School Administrator",
-          email: "admin@schoolerp.com",
+          name: "School User",
+          email: `${isAuthenticated.role}@schoolerp.com`,
+          role: isAuthenticated.role,
         }}
       />
       <SidebarInset className="min-w-0 max-w-full h-svh max-h-svh overflow-hidden flex flex-col bg-background">

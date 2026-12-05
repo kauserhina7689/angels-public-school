@@ -4,4 +4,6 @@ export const rolloverKeys = {
     [...rolloverKeys.all, "preview", sourceId, targetId] as const,
   students: (sourceSessionId?: string, sourceClassId?: string, targetSessionId?: string) =>
     [...rolloverKeys.all, "students", sourceSessionId, sourceClassId, targetSessionId] as const,
+  targetRoster: (targetSessionId?: string, targetClassId?: string) =>
+    [...rolloverKeys.all, "targetRoster", targetSessionId, targetClassId] as const,
 };

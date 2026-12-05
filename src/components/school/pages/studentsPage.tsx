@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -26,7 +26,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { PageHeader } from "@/components/common/page-header";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { Pagination } from "@/components/common/pagination";
 import { useRouter } from "next/navigation";
 import {
@@ -45,29 +55,68 @@ import {
   GraduationCap,
   Filter,
   Plus,
+  MoreVertical,
+  MinusCircle,
+  Archive,
 } from "lucide-react";
 import Link from "next/link";
 import { useModal } from "@/stores/modal.store";
 import { useClasses } from "@/features/class";
-import { useStudents, useDeleteStudent } from "@/features/student";
+import { useStudents, useDeleteStudent, useUnenrollStudent, useUpdateStudentStatus } from "@/features/student";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const bloodGroups = ["All", "A+", "A−", "B+", "B−", "AB+", "AB−", "O+", "O−"];
 
 export default function StudentsPage() {
-  const { data: allStudents = [], isLoading, error } = useStudents();
-  const { data: classes = [] } = useClasses();
-  const deleteStudentMutation = useDeleteStudent();
-  const { openModal } = useModal();
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedClassFilter, setSelectedClassFilter] = useState("all");
+  const [selectedStatus, setSelectedStatus] = useState("active");
   const [selectedBloodGroup, setSelectedBloodGroup] = useState("All");
   const [sortBy, setSortBy] = useState<"roll" | "name" | "serial">("roll");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [statusModalStudent, setStatusModalStudent] = useState<{ id: string; name: string } | null>(null);
 
+  const { data: classes = [] } = useClasses();
+  const deleteStudentMutation = useDeleteStudent();
+  const unenrollStudentMutation = useUnenrollStudent();
+  const updateStatusMutation = useUpdateStudentStatus();
+  const { openModal } = useModal();
   const router = useRouter();
+
+  // Debounce search input for fast server-side query
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => clearTimeout(handler);
+  }, [searchQuery]);
+
+  // Fetch paginated students from server (scalable to 10,000+ students)
+  const { data, isLoading, error } = useStudents({
+    page: currentPage,
+    limit: pageSize,
+    search: debouncedSearch.trim() || undefined,
+    classId: selectedClassFilter !== "all" ? selectedClassFilter : undefined,
+    bloodGroup: selectedBloodGroup !== "All" ? selectedBloodGroup : undefined,
+    academicStatus: selectedStatus,
+    sortBy,
+    sortOrder,
+  });
+
+  const students = data?.students || [];
+  const totalStudents = data?.total || 0;
+  const totalPages = data?.totalPages || 1;
 
   // Reset to page 1 whenever filters change
   const handleSearchChange = (val: string) => {
@@ -85,6 +134,11 @@ export default function StudentsPage() {
     setCurrentPage(1);
   };
 
+  const handleStatusChange = (val: string) => {
+    setSelectedStatus(val);
+    setCurrentPage(1);
+  };
+
   const handleSortByChange = (val: "roll" | "name" | "serial") => {
     setSortBy(val);
     setCurrentPage(1);
@@ -95,73 +149,107 @@ export default function StudentsPage() {
     setCurrentPage(1);
   };
 
-  // Filtering & Sorting
-  const filteredStudents = useMemo(() => {
-    return allStudents
-      .filter((student) => {
-        // Search query match
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase();
-          const matchesName = student.name.toLowerCase().includes(q);
-          const matchesRoll = String(student.rollnumber).toLowerCase().includes(q);
-          const matchesSerial = String(student.serialNumber).includes(q);
-          const matchesFather = student.fatherName?.toLowerCase().includes(q);
-          const matchesMobile = String(student.mobileNumber).includes(q);
-          const matchesClass = student.class_name.toLowerCase().includes(q);
-          if (!matchesName && !matchesRoll && !matchesSerial && !matchesFather && !matchesMobile && !matchesClass) {
-            return false;
-          }
-        }
-
-        // Class filter
-        if (selectedClassFilter !== "all") {
-          if (selectedClassFilter === "unassigned") {
-            if (student.isEnrolledInCurrentSession) return false;
-          } else if (student.class_id !== selectedClassFilter) {
-            return false;
-          }
-        }
-
-        // Blood group filter
-        if (selectedBloodGroup !== "All" && student.bloodGroup !== selectedBloodGroup) {
-          return false;
-        }
-
-        return true;
-      })
-      .sort((a, b) => {
-        let cmp = 0;
-        if (sortBy === "roll") {
-          const numA = Number(a.rollnumber) || 999999;
-          const numB = Number(b.rollnumber) || 999999;
-          cmp = numA - numB;
-        } else if (sortBy === "name") {
-          cmp = a.name.localeCompare(b.name);
-        } else if (sortBy === "serial") {
-          cmp = Number(a.serialNumber) - Number(b.serialNumber);
-        }
-        return sortOrder === "asc" ? cmp : -cmp;
-      });
-  }, [allStudents, searchQuery, selectedClassFilter, selectedBloodGroup, sortBy, sortOrder]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredStudents.length / pageSize));
-
-  const paginatedStudents = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredStudents.slice(start, start + pageSize);
-  }, [filteredStudents, currentPage, pageSize]);
-
   const hasActiveFilters =
     searchQuery.trim() !== "" ||
     selectedClassFilter !== "all" ||
-    selectedBloodGroup !== "All";
+    selectedBloodGroup !== "All" ||
+    selectedStatus !== "active";
 
   const handleResetFilters = () => {
     setSearchQuery("");
+    setDebouncedSearch("");
     setSelectedClassFilter("all");
     setSelectedBloodGroup("All");
+    setSelectedStatus("active");
     setCurrentPage(1);
   };
+
+  const filterControls = (
+    <>
+      <Select value={selectedClassFilter} onValueChange={handleClassFilterChange}>
+        <SelectTrigger className="w-full sm:w-[130px] shrink-0 h-8 bg-card border-border-subtle text-xs">
+          <SelectValue placeholder="All Classes" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All Classes</SelectItem>
+          {classes.map((cls) => (
+            <SelectItem key={cls._id} value={cls._id}>
+              {cls.class_name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Select value={selectedBloodGroup} onValueChange={handleBloodGroupChange}>
+        <SelectTrigger className="w-full sm:w-[110px] h-8 bg-card border-border-subtle text-xs">
+          <SelectValue placeholder="Blood Group" />
+        </SelectTrigger>
+        <SelectContent>
+          {bloodGroups.map((bg) => (
+            <SelectItem key={bg} value={bg}>
+              {bg === "All" ? "All Blood" : bg}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Select value={selectedStatus} onValueChange={handleStatusChange}>
+        <SelectTrigger className="w-full sm:w-[130px] shrink-0 h-8 bg-card border-border-subtle text-xs">
+          <SelectValue placeholder="Status" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="active">Active</SelectItem>
+          <SelectItem value="left_school">Left School</SelectItem>
+          <SelectItem value="passed_out">Passed Out</SelectItem>
+          <SelectItem value="all">All Statuses</SelectItem>
+        </SelectContent>
+      </Select>
+
+      <div className="flex gap-2">
+        <Select value={sortBy} onValueChange={(val: "roll" | "name" | "serial") => handleSortByChange(val)}>
+          <SelectTrigger className="w-full sm:w-[120px] h-8 bg-card border-border-subtle text-xs">
+            <SelectValue placeholder="Sort by" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="roll">Roll No</SelectItem>
+            <SelectItem value="name">Name</SelectItem>
+            <SelectItem value="serial">Serial</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-8 w-8 bg-card border-border-subtle shrink-0"
+          onClick={handleSortOrderToggle}
+          title={`Sort order: ${sortOrder === "asc" ? "Ascending" : "Descending"}`}
+        >
+          <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" />
+        </Button>
+      </div>
+
+      <div className="bg-card border border-border-subtle rounded-lg p-0.5 flex items-center gap-0.5 w-full sm:w-auto">
+        <Button
+          variant={viewMode === "table" ? "secondary" : "ghost"}
+          size="sm"
+          onClick={() => setViewMode("table")}
+          className="h-7 px-2 text-xs gap-1 flex-1 sm:flex-none"
+        >
+          <List className="h-3 w-3" />
+          Table
+        </Button>
+        <Button
+          variant={viewMode === "grid" ? "secondary" : "ghost"}
+          size="sm"
+          onClick={() => setViewMode("grid")}
+          className="h-7 px-2 text-xs gap-1 flex-1 sm:flex-none"
+        >
+          <LayoutGrid className="h-3 w-3" />
+          Grid
+        </Button>
+      </div>
+    </>
+  );
 
   return (
     <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
@@ -175,8 +263,8 @@ export default function StudentsPage() {
         </Button>
       </PageHeader>
 
-      {/* Top Metrics Cards - Small & Space-Efficient */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-2 shrink-0">
+      {/* Top Metrics Cards - Hidden on Mobile */}
+      <div className="hidden sm:grid lg:grid-cols-4 gap-1.5 sm:gap-2 shrink-0">
         <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
@@ -190,7 +278,7 @@ export default function StudentsPage() {
             {isLoading ? (
               <Skeleton className="h-5 w-12 my-0.5" />
             ) : (
-              allStudents.length
+              totalStudents
             )}
           </div>
         </Card>
@@ -226,7 +314,7 @@ export default function StudentsPage() {
             {isLoading ? (
               <Skeleton className="h-5 w-10 my-0.5" />
             ) : (
-              filteredStudents.length
+              totalStudents
             )}
           </div>
         </Card>
@@ -244,7 +332,7 @@ export default function StudentsPage() {
             {isLoading ? (
               <Skeleton className="h-5 w-8 my-0.5" />
             ) : classes.length > 0 ? (
-              Math.round(allStudents.filter((s) => s.isEnrolledInCurrentSession).length / classes.length)
+              Math.round(totalStudents / classes.length)
             ) : (
               0
             )}
@@ -256,7 +344,7 @@ export default function StudentsPage() {
       <div className="bg-surface p-2 sm:p-2.5 rounded-xl border border-border-subtle shrink-0">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
           {/* Search Input */}
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="relative flex-1 min-w-0 lg:min-w-[200px]">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Search by name, roll, serial, father, mobile..."
@@ -274,100 +362,39 @@ export default function StudentsPage() {
             )}
           </div>
 
-          {/* Filters Row */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {/* Class Filter */}
-            <Select
-              value={selectedClassFilter}
-              onValueChange={handleClassFilterChange}
-            >
-              <SelectTrigger className="w-[140px] h-8 bg-card border-border-subtle text-xs">
-                <SelectValue placeholder="All Classes" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Classes ({allStudents.length})</SelectItem>
-                {classes.map((cls) => {
-                  const count = allStudents.filter((s) => s.class_id === cls._id).length;
-                  return (
-                    <SelectItem key={cls._id} value={cls._id}>
-                      {cls.class_name} ({count})
-                    </SelectItem>
-                  );
-                })}
-                {allStudents.some((s) => !s.isEnrolledInCurrentSession) && (
-                  <SelectItem value="unassigned">
-                    Unassigned ({allStudents.filter((s) => !s.isEnrolledInCurrentSession).length})
-                  </SelectItem>
-                )}
-              </SelectContent>
-            </Select>
-
-            {/* Blood Group Filter */}
-            <Select
-              value={selectedBloodGroup}
-              onValueChange={handleBloodGroupChange}
-            >
-              <SelectTrigger className="w-[110px] h-8 bg-card border-border-subtle text-xs">
-                <SelectValue placeholder="Blood Group" />
-              </SelectTrigger>
-              <SelectContent>
-                {bloodGroups.map((bg) => (
-                  <SelectItem key={bg} value={bg}>
-                    {bg === "All" ? "All Blood" : bg}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Sort Dropdown */}
-            <Select
-              value={sortBy}
-              onValueChange={(val: "roll" | "name" | "serial") => handleSortByChange(val)}
-            >
-              <SelectTrigger className="w-[120px] h-8 bg-card border-border-subtle text-xs">
-                <SelectValue placeholder="Sort by" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="roll">Roll No</SelectItem>
-                <SelectItem value="name">Name</SelectItem>
-                <SelectItem value="serial">Serial</SelectItem>
-              </SelectContent>
-            </Select>
-
-            {/* Sort Order Toggle */}
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8 bg-card border-border-subtle shrink-0"
-              onClick={handleSortOrderToggle}
-              title={`Sort order: ${sortOrder === "asc" ? "Ascending" : "Descending"}`}
-            >
-              <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" />
-            </Button>
-
-            {/* View Mode Toggle */}
-            <div className="bg-card border border-border-subtle rounded-lg p-0.5 flex items-center gap-0.5">
+          {/* Mobile Filter Sheet */}
+          <div className="lg:hidden flex items-center gap-2">
+            {hasActiveFilters && (
               <Button
-                variant={viewMode === "table" ? "secondary" : "ghost"}
+                variant="ghost"
                 size="sm"
-                onClick={() => setViewMode("table")}
-                className="h-7 px-2 text-xs gap-1"
+                onClick={handleResetFilters}
+                className="h-8 text-xs text-muted-foreground hover:text-foreground px-2"
               >
-                <List className="h-3 w-3" />
-                Table
+                Reset
               </Button>
-              <Button
-                variant={viewMode === "grid" ? "secondary" : "ghost"}
-                size="sm"
-                onClick={() => setViewMode("grid")}
-                className="h-7 px-2 text-xs gap-1"
-              >
-                <LayoutGrid className="h-3 w-3" />
-                Cards
-              </Button>
-            </div>
+            )}
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 px-2 text-xs">
+                  <Filter className="w-3.5 h-3.5 mr-1" />
+                  Filters
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="bottom" className="rounded-t-2xl max-h-[85vh] overflow-y-auto">
+                <SheetHeader className="mb-4">
+                  <SheetTitle className="text-left">Filters & View</SheetTitle>
+                </SheetHeader>
+                <div className="flex flex-col gap-3">
+                  {filterControls}
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
 
-            {/* Reset Button */}
+          {/* Desktop Inline Filters */}
+          <div className="hidden lg:flex items-center gap-2">
+            {filterControls}
             {hasActiveFilters && (
               <Button
                 variant="ghost"
@@ -462,7 +489,7 @@ export default function StudentsPage() {
             </div>
           </div>
         )
-      ) : allStudents.length === 0 ? (
+      ) : totalStudents === 0 && !hasActiveFilters ? (
         <Card className="flex-1 min-h-0 border-dashed border-2 flex items-center justify-center p-8 text-center bg-card">
           <div className="max-w-md mx-auto space-y-3">
             <div className="w-12 h-12 bg-primary-subtle text-primary rounded-2xl flex items-center justify-center mx-auto">
@@ -481,7 +508,7 @@ export default function StudentsPage() {
             </div>
           </div>
         </Card>
-      ) : filteredStudents.length === 0 ? (
+      ) : students.length === 0 ? (
         <Card className="flex-1 min-h-0 border-dashed flex items-center justify-center p-8 text-center bg-card">
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground">No matching students found</p>
@@ -515,7 +542,7 @@ export default function StudentsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {paginatedStudents.map((student) => (
+                {students.map((student) => (
                   <TableRow
                     key={student._id}
                     className="hover:bg-surface/50 cursor-pointer transition-colors group"
@@ -644,20 +671,58 @@ export default function StudentsPage() {
                         >
                           <Edit className="h-3.5 w-3.5" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive-subtle rounded-md"
-                          title="Delete Student"
-                          disabled={deleteStudentMutation.isPending}
-                          onClick={() => {
-                            if (window.confirm(`Are you sure you want to delete ${student.name}? This will remove all their enrollments and marks.`)) {
-                              deleteStudentMutation.mutate(student._id);
-                            }
-                          }}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-surface rounded-md"
+                            >
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuLabel>Lifecycle Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            
+                            {student.isEnrolledInCurrentSession && (
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  if (window.confirm(`Unenroll ${student.name} from their current class? They will remain in the school.`)) {
+                                    unenrollStudentMutation.mutate(student._id);
+                                  }
+                                }}
+                              >
+                                <MinusCircle className="h-4 w-4 mr-2 text-muted-foreground" />
+                                Unenroll from Session
+                              </DropdownMenuItem>
+                            )}
+
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setStatusModalStudent({ id: student._id, name: student.name });
+                              }}
+                            >
+                              <Archive className="h-4 w-4 mr-2 text-muted-foreground" />
+                              Update Academic Status
+                            </DropdownMenuItem>
+
+                            <DropdownMenuSeparator />
+                            
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive focus:bg-destructive-subtle"
+                              onClick={() => {
+                                if (window.confirm(`WARNING: Hard deleting ${student.name} will wipe all data. Only do this for data entry mistakes. Proceed?`)) {
+                                  deleteStudentMutation.mutate(student._id);
+                                }
+                              }}
+                              disabled={deleteStudentMutation.isPending}
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Hard Delete (Mistakes Only)
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -673,7 +738,7 @@ export default function StudentsPage() {
             pageSize={pageSize}
             onPageSizeChange={setPageSize}
             pageSizeOptions={[10, 25, 50, 100]}
-            totalItems={filteredStudents.length}
+            totalItems={totalStudents}
             itemName="students"
             className="shrink-0"
           />
@@ -683,7 +748,7 @@ export default function StudentsPage() {
         <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto pr-1">
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
-              {paginatedStudents.map((student) => (
+              {students.map((student) => (
                 <Card
                   key={student._id}
                   className="hover:border-primary/50 transition-all hover:shadow-xs cursor-pointer border-border-subtle bg-card group"
@@ -751,20 +816,58 @@ export default function StudentsPage() {
                         >
                           <Edit className="h-3 w-3" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          disabled={deleteStudentMutation.isPending}
-                          onClick={() => {
-                            if (window.confirm(`Are you sure you want to delete ${student.name}?`)) {
-                              deleteStudentMutation.mutate(student._id);
-                            }
-                          }}
-                          className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                          title="Delete Student"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 text-muted-foreground hover:text-foreground"
+                            >
+                              <MoreVertical className="h-3 w-3" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuLabel>Lifecycle Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            
+                            {student.isEnrolledInCurrentSession && (
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  if (window.confirm(`Unenroll ${student.name} from their current class? They will remain in the school.`)) {
+                                    unenrollStudentMutation.mutate(student._id);
+                                  }
+                                }}
+                              >
+                                <MinusCircle className="h-4 w-4 mr-2 text-muted-foreground" />
+                                Unenroll from Session
+                              </DropdownMenuItem>
+                            )}
+
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setStatusModalStudent({ id: student._id, name: student.name });
+                              }}
+                            >
+                              <Archive className="h-4 w-4 mr-2 text-muted-foreground" />
+                              Update Academic Status
+                            </DropdownMenuItem>
+
+                            <DropdownMenuSeparator />
+                            
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive focus:bg-destructive-subtle"
+                              onClick={() => {
+                                if (window.confirm(`WARNING: Hard deleting ${student.name} will wipe all data. Only do this for data entry mistakes. Proceed?`)) {
+                                  deleteStudentMutation.mutate(student._id);
+                                }
+                              }}
+                              disabled={deleteStudentMutation.isPending}
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Hard Delete (Mistakes Only)
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </div>
                   </CardHeader>
@@ -802,13 +905,73 @@ export default function StudentsPage() {
               pageSize={pageSize}
               onPageSizeChange={setPageSize}
               pageSizeOptions={[10, 25, 50, 100]}
-              totalItems={filteredStudents.length}
+              totalItems={totalStudents}
               itemName="students"
               className="shrink-0"
             />
           </Card>
         </div>
       )}
+
+      {/* Status Update Modal */}
+      <Dialog
+        open={!!statusModalStudent}
+        onOpenChange={(open) => {
+          if (!open) setStatusModalStudent(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Update Academic Status</DialogTitle>
+            <DialogDescription>
+              Archive {statusModalStudent?.name} to preserve their historical data.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const formData = new FormData(e.currentTarget);
+              const status = formData.get("status") as "passed_out" | "left_school";
+              const reason = formData.get("reason") as string;
+              
+              if (statusModalStudent) {
+                updateStatusMutation.mutate({
+                  id: statusModalStudent.id,
+                  status,
+                  reason,
+                });
+                setStatusModalStudent(null);
+              }
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-2">
+              <Label>New Status</Label>
+              <Select name="status" defaultValue="left_school">
+                <SelectTrigger>
+                  <SelectValue placeholder="Select Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="left_school">Left School / TC Issued</SelectItem>
+                  <SelectItem value="passed_out">Passed Out / Graduated</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Reason / Notes</Label>
+              <Input name="reason" placeholder="e.g. Transferred to another city" />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setStatusModalStudent(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={updateStatusMutation.isPending}>
+                Update Status
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

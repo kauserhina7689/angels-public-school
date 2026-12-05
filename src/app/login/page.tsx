@@ -6,7 +6,9 @@ import { authenticateUser } from "@/server/actions/auth";
 async function LoginPage() {
   const isAuthenticated = await authenticateUser();
 
-  if (isAuthenticated) redirect(isAuthenticated.role);
+  if (isAuthenticated) {
+    redirect(isAuthenticated.role === "student" ? "/student" : "/school");
+  }
   return <LoginForm />;
 }
 

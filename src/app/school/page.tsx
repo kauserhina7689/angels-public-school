@@ -39,15 +39,15 @@ import { useModal } from "@/stores/modal.store";
 import { formatDistanceToNow, format } from "date-fns";
 
 export default function SchoolDashboard() {
-  const { data: students = [], isLoading: isStudentsLoading } = useStudents();
+  const { data: studentsData, isLoading: isStudentsLoading } = useStudents({ limit: 1 });
   const { data: classes = [], isLoading: isClassesLoading } = useClasses();
   const { data: assignments = [], isLoading: isAssignmentsLoading } = useAssignments();
   const { data: holidays = [], isLoading: isHolidaysLoading } = useHolidays();
   const { openModal } = useModal();
 
-  const enrolledStudents = useMemo(
-    () => students.filter((s) => s.isEnrolledInCurrentSession),
-    [students]
+  const totalEnrolled = useMemo(
+    () => classes.reduce((sum, cls) => sum + (cls.students?.length || 0), 0),
+    [classes]
   );
 
   const upcomingHolidays = useMemo(() => {
@@ -98,7 +98,7 @@ export default function SchoolDashboard() {
               {isStudentsLoading ? (
                 <Skeleton className="h-5 w-12 my-0.5" />
               ) : (
-                `${students.length} (${enrolledStudents.length} enrolled)`
+                `${studentsData?.total || 0} (${totalEnrolled} enrolled)`
               )}
             </div>
           </Card>

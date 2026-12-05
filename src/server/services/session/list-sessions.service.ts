@@ -4,7 +4,10 @@ import { formatDateLocal } from "@/lib/utils";
 import { SessionSummary } from "@/stores/session.store";
 
 export async function listSessionsService(): Promise<SessionSummary[]> {
-  const sessions = await Session.find().select("name startDate endDate").lean();
+  const sessions = await Session.find()
+    .select("name startDate endDate")
+    .sort({ startDate: -1 })
+    .lean();
   return sessions.map((session) => ({
     _id: (session._id as Types.ObjectId).toString(),
     name: session.name,

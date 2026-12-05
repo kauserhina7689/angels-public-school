@@ -33,7 +33,7 @@ export default function TabulationPage() {
   const rankedStudents = rankStudents(tabulation, activeClass?.category);
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5 print:h-auto print:overflow-visible">
       <div className="print:hidden shrink-0">
         <PageHeader
           title="Academic Tabulation Register"
@@ -43,7 +43,7 @@ export default function TabulationPage() {
         </PageHeader>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-4 sm:space-y-6 pr-0.5">
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-4 sm:space-y-6 pr-0.5 print:overflow-visible print:h-auto print:flex-none">
         {isClassesLoading || isTabulationLoading ? (
           <div className="space-y-4">
             <Card className="border-border-subtle bg-card p-4 sm:p-6 space-y-3">

@@ -13,11 +13,12 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import NavLink from "../common/NavBarLink";
 import { useState } from "react";
-import { menuGroups } from "./sidebar";
+import { getMenuGroups } from "./sidebar";
 import { LogoutDialog } from "../common/logoutDialog";
 
 export function MobileNavStudent() {
   const [open, setOpen] = useState(false);
+  const menuGroups = getMenuGroups("admin"); // Assuming admin for mobile nav for now or we could use context
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>

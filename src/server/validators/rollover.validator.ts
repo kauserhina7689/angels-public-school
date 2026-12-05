@@ -47,6 +47,15 @@ export const studentPromotionItemSchema = z
 
 export type StudentPromotionItem = z.infer<typeof studentPromotionItemSchema>;
 
+export function normalizeRollNumber(roll: string): string {
+  const trimmed = roll.trim();
+  const num = parseInt(trimmed, 10);
+  if (!isNaN(num) && (String(num) === trimmed.replace(/^0+/, "") || trimmed === "0")) {
+    return String(num);
+  }
+  return trimmed.toLowerCase();
+}
+
 export const promoteStudentsInputSchema = z
   .object({
     sourceSessionId: z.string().min(1, "Source session ID is required"),
@@ -57,11 +66,26 @@ export const promoteStudentsInputSchema = z
       .min(1, "At least one student promotion record is required"),
   })
   .superRefine((data, ctx) => {
-    // Validate uniqueness of (targetClassId, newRollNumber) among enrolled students
+    // 1. Validate uniqueness of studentId in batch
+    const studentIdSet = new Set<string>();
+    data.promotions.forEach((p, idx) => {
+      if (studentIdSet.has(p.studentId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Student appears multiple times in the promotion list`,
+          path: ["promotions", idx, "studentId"],
+        });
+      } else {
+        studentIdSet.add(p.studentId);
+      }
+    });
+
+    // 2. Validate uniqueness of (targetClassId, newRollNumber) among enrolled students with normalization
     const rollMap = new Map<string, string>();
     data.promotions.forEach((p, idx) => {
       if (["promote", "repeat", "jump"].includes(p.action) && p.targetClassId && p.newRollNumber) {
-        const key = `${p.targetClassId}::${p.newRollNumber.trim()}`;
+        const normalized = normalizeRollNumber(p.newRollNumber);
+        const key = `${p.targetClassId}::${normalized}`;
         if (rollMap.has(key)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,

@@ -57,6 +57,7 @@ export interface ClassType {
   category?: "PrePrimary" | "Standard";
   students: Types.ObjectId[];
   session: Types.ObjectId;
+  teacherIds?: Types.ObjectId[];
 }
 export interface HolidayType {
   _id: string;

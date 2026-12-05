@@ -56,10 +56,6 @@ Password Hashing: bcrypt
 
 Create a .env.local file in the root directory and configure the following:
 
-ADMIN_PHONENUMBER=1234567890
-ADMIN_PASSWORD=password
-ADMIN_ID=123123123
-ADMIN_NAME=Admin
 MONGO_URI=your_mongo_connection_string
 JWT_SECRET=your_super_secure_secret_key
 CLOUDINARY_SECRET=your_cloudinary_secret

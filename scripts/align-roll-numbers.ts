@@ -24,6 +24,7 @@ import mongoose, { Types } from "mongoose";
 import { Session, ISession } from "../src/server/DB/models/session";
 import { ClassModel, ClassDocument } from "../src/server/DB/models/Class";
 import { StudentModel, StudentDocument } from "../src/server/DB/models/student";
+import { ClassStudentRelationModel } from "../src/server/DB/models/ClassStudentRelation";
 
 // Parse CLI Arguments
 const args = process.argv.slice(2);
@@ -125,27 +126,24 @@ async function run() {
       totalClassesAudited++;
 
       // Find all students enrolled in this class for this session
-      const rawStudents = await StudentModel.find({
-        "classes.class_id": cls._id,
-        "classes.session_id": session._id,
+      const relations = await ClassStudentRelationModel.find({
+        class_id: cls._id,
+        session_id: session._id,
       })
-        .select("_id name serialNumber classes")
+        .populate({ path: "student_id", model: StudentModel })
         .lean();
 
-      const students: StudentRecord[] = rawStudents.map((st) => {
-        const raw = st as unknown as StudentDocument;
-        const enrollment = raw.classes?.find(
-          (c) =>
-            (c.session_id as Types.ObjectId).toString() === (session._id as Types.ObjectId).toString() &&
-            (c.class_id as Types.ObjectId).toString() === (cls._id as Types.ObjectId).toString()
-        );
-        return {
-          _id: raw._id as Types.ObjectId,
-          name: raw.name,
-          serialNumber: raw.serialNumber,
-          currentRoll: enrollment?.rollnumber?.trim() || "",
-        };
-      });
+      const students: StudentRecord[] = relations
+        .filter((r) => r.student_id && (r.student_id as any)._id)
+        .map((r) => {
+          const st = r.student_id as any;
+          return {
+            _id: st._id as Types.ObjectId,
+            name: st.name || "",
+            serialNumber: st.serialNumber || 0,
+            currentRoll: String(r.rollnumber ?? "").trim(),
+          };
+        });
 
       const totalCount = students.length;
 
@@ -238,15 +236,15 @@ async function run() {
         for (let i = 0; i < newAssignments.length; i++) {
           const a = newAssignments[i];
           const tempRoll = `__tmp_${timestamp}_${i}_${a.studentId.toString().slice(-6)}`;
-          await StudentModel.updateOne(
+          await ClassStudentRelationModel.updateOne(
             {
-              _id: a.studentId,
-              "classes.class_id": cls._id,
-              "classes.session_id": session._id,
+              student_id: a.studentId,
+              class_id: cls._id,
+              session_id: session._id,
             },
             {
               $set: {
-                "classes.$.rollnumber": tempRoll,
+                rollnumber: tempRoll,
               },
             }
           );
@@ -254,15 +252,15 @@ async function run() {
 
         // Phase 2: Assign final contiguous roll numbers 1..N
         for (const a of newAssignments) {
-          await StudentModel.updateOne(
+          await ClassStudentRelationModel.updateOne(
             {
-              _id: a.studentId,
-              "classes.class_id": cls._id,
-              "classes.session_id": session._id,
+              student_id: a.studentId,
+              class_id: cls._id,
+              session_id: session._id,
             },
             {
               $set: {
-                "classes.$.rollnumber": a.newRoll,
+                rollnumber: a.newRoll,
               },
             }
           );

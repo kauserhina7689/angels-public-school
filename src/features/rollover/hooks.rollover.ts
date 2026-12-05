@@ -5,8 +5,16 @@ import { classKeys } from "@/features/class/keys.class";
 import { studentKeys } from "@/features/student/keys.student";
 import { rolloverKeys } from "./keys.rollover";
 import {
+  getActiveRolloverJob,
+  startRolloverJob,
+  updateRolloverJobStatus,
+  cancelRolloverJob,
+  getRolloverDrafts,
+  saveRolloverDrafts,
+  executeRolloverJob,
   copyClasses,
   getRolloverPreview,
+  getTargetClassRoster,
   listStudentsForPromotion,
   promoteStudents,
 } from "./api.rollover";
@@ -21,6 +29,18 @@ export function useRolloverPreview(sourceSessionId?: string, targetSessionId?: s
       return res.data;
     },
     enabled: !!sourceSessionId && !!targetSessionId && sourceSessionId !== targetSessionId,
+  });
+}
+
+export function useTargetClassRoster(targetSessionId?: string, targetClassId?: string) {
+  return useQuery({
+    queryKey: rolloverKeys.targetRoster(targetSessionId, targetClassId),
+    queryFn: async () => {
+      if (!targetSessionId || !targetClassId) return null;
+      const res = await getTargetClassRoster(targetSessionId, targetClassId);
+      return res.data;
+    },
+    enabled: !!targetSessionId && !!targetClassId,
   });
 }
 
@@ -81,6 +101,79 @@ export function usePromoteStudents() {
     },
     onError: (err: ApiError) => {
       toast.error(err.message || "Failed to execute student promotions");
+    },
+  });
+}
+
+export function useActiveRolloverJob() {
+  return useQuery({
+    queryKey: ["rollover-active-job"],
+    queryFn: () => getActiveRolloverJob().then((res) => res.data?.job),
+  });
+}
+
+export function useStartRolloverJob() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: startRolloverJob,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rollover-active-job"] });
+    },
+  });
+}
+
+export function useUpdateRolloverJobStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateRolloverJobStatus,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rollover-active-job"] });
+    },
+  });
+}
+
+export function useCancelRolloverJob() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: cancelRolloverJob,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rollover-active-job"] });
+    },
+  });
+}
+
+export function useRolloverDrafts(jobId: string, sourceClassId: string) {
+  return useQuery({
+    queryKey: ["rollover-drafts", jobId, sourceClassId],
+    queryFn: () => getRolloverDrafts(jobId, sourceClassId).then((res) => res.data?.drafts),
+    enabled: !!jobId && !!sourceClassId,
+  });
+}
+
+export function useAllRolloverDrafts(jobId: string) {
+  return useQuery({
+    queryKey: ["rollover-drafts-all", jobId],
+    queryFn: () => getRolloverDrafts(jobId, "all").then((res) => res.data?.drafts || []),
+    enabled: !!jobId,
+  });
+}
+
+export function useSaveRolloverDrafts() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: saveRolloverDrafts,
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["rollover-drafts", variables.jobId, variables.sourceClassId] });
+    },
+  });
+}
+
+export function useExecuteRolloverJob() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: executeRolloverJob,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rollover-active-job"] });
     },
   });
 }

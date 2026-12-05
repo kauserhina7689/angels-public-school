@@ -38,6 +38,9 @@ const sessionSchema = new Schema<ISession>(
   }
 );
 
+sessionSchema.index({ startDate: -1 });
+sessionSchema.index({ endDate: -1 });
+
 export const Session =
   mongoose.models?.Session ||
   mongoose.model<ISession>("Session", sessionSchema);

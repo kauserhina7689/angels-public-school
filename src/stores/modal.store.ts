@@ -9,10 +9,45 @@ export interface ModalPayloads {
   "holiday.delete": { holiday: HolidayType };
   "session.upsert": { session?: SessionSummary };
   "class.upsert": { class?: ClassSummary };
+  "class.optional_subjects": { class: ClassSummary };
   "student.upsert": { student?: StudentEditTarget };
   "class.change.confirm": { pendingClassId: string; onConfirm: (classId: string) => void };
   "assignment.create": Record<string, never>;
   "assignment.delete": { _id: string };
+  "user.upsert": { user?: import("@/features/users").User };
+  "fee.structure.upsert": { structure?: import("@/features/fees").FeeStructure };
+  "fee.receipt": {
+    receiptNo: string;
+    studentName: string;
+    rollnumber?: string;
+    className: string;
+    amountPaid: number;
+    paymentDate: string;
+    paymentMode: string;
+    transactionRef?: string;
+    allocatedBreakdown: {
+      head_id?: string;
+      feeHeadName: string;
+      amountAllocated: number;
+      periodName?: string;
+    }[];
+    collectedByName: string;
+    remarks?: string;
+    status: string;
+  };
+  "fee.concession": {
+    studentId: string;
+    studentName: string;
+    currentConcession?: {
+      discountType: "percentage" | "fixed";
+      discountValue: number;
+      reason: string;
+      exemptedHeadIds?: string[];
+      customHeadAmounts?: { head_id: string; amount: number }[];
+    } | null;
+    feeHeads?: { head_id: string; name: string; amount: number }[];
+  };
+  "fee.void": { paymentId: string; receiptNo: string; amountPaid: number };
 }
 
 export type ModalKey = keyof ModalPayloads;

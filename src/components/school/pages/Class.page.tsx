@@ -35,7 +35,9 @@ import {
   Award,
   Layers,
   X,
+  Filter,
 } from "lucide-react";
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -95,8 +97,8 @@ function ClassesPage() {
         </Button>
       </PageHeader>
 
-      {/* Top Metrics Cards - Small & Space-Efficient */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-2 shrink-0">
+      {/* Top Metrics Cards - Hidden on mobile */}
+      <div className="hidden sm:grid lg:grid-cols-4 gap-1.5 sm:gap-2 shrink-0">
         <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
@@ -155,45 +157,87 @@ function ClassesPage() {
       </div>
 
       {/* Filter and View Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-surface p-2 sm:p-2.5 rounded-xl border border-border-subtle shrink-0">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            placeholder="Search classes or subjects..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 h-8 bg-card border-border-subtle text-xs"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+      <div className="bg-surface p-2 sm:p-2.5 rounded-xl border border-border-subtle shrink-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              placeholder="Search classes or subjects..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-8 h-8 bg-card border-border-subtle text-xs"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
 
-        <div className="flex items-center gap-2">
-          <div className="bg-card border border-border-subtle rounded-lg p-0.5 flex items-center gap-0.5 shadow-2xs">
-            <Button
-              variant={viewMode === "grid" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setViewMode("grid")}
-              className="h-7 px-2 text-xs gap-1"
-            >
-              <LayoutGrid className="h-3 w-3" />
-              Grid
-            </Button>
-            <Button
-              variant={viewMode === "table" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setViewMode("table")}
-              className="h-7 px-2 text-xs gap-1"
-            >
-              <List className="h-3 w-3" />
-              Table
-            </Button>
+          {/* Mobile Filter Sheet */}
+          <div className="sm:hidden flex items-center justify-end">
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 px-2 text-xs">
+                  <Filter className="w-3.5 h-3.5 mr-1" />
+                  View Options
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="bottom" className="rounded-t-2xl">
+                <SheetHeader className="mb-4">
+                  <SheetTitle className="text-left">View Options</SheetTitle>
+                </SheetHeader>
+                <div className="flex flex-col gap-3">
+                  <div className="bg-card border border-border-subtle rounded-lg p-0.5 flex flex-col gap-0.5">
+                    <Button
+                      variant={viewMode === "grid" ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => setViewMode("grid")}
+                      className="h-8 px-2 text-xs justify-start"
+                    >
+                      <LayoutGrid className="h-4 w-4 mr-2" />
+                      Grid View
+                    </Button>
+                    <Button
+                      variant={viewMode === "table" ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => setViewMode("table")}
+                      className="h-8 px-2 text-xs justify-start"
+                    >
+                      <List className="h-4 w-4 mr-2" />
+                      Table View
+                    </Button>
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+
+          {/* Desktop Inline Filters */}
+          <div className="hidden sm:flex items-center gap-2">
+            <div className="bg-card border border-border-subtle rounded-lg p-0.5 flex items-center gap-0.5 shadow-2xs shrink-0">
+              <Button
+                variant={viewMode === "grid" ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("grid")}
+                className="h-7 px-2 text-xs gap-1"
+              >
+                <LayoutGrid className="h-3 w-3" />
+                Grid
+              </Button>
+              <Button
+                variant={viewMode === "table" ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("table")}
+                className="h-7 px-2 text-xs gap-1"
+              >
+                <List className="h-3 w-3" />
+                Table
+              </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -304,7 +348,13 @@ function ClassesPage() {
           <div className="flex-1 min-h-0 overflow-y-auto pr-1">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {filteredClasses.map((cls) => (
-                <ClassCard key={cls._id} cls={cls} onEdit={() => openModal("class.upsert", { class: cls })} />
+                <ClassCard key={cls._id} cls={cls} onEdit={() => openModal("class.upsert", { class: cls })} onAssign={() => {
+                  if (cls.subjects.some((s) => s.isOptional)) {
+                    openModal("class.optional_subjects", { class: cls });
+                  } else {
+                    toast.info("No optional subjects defined for this class.");
+                  }
+                }} />
               ))}
             </div>
           </div>
@@ -371,6 +421,21 @@ function ClassesPage() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          onClick={() => {
+                            if (cls.subjects.some((s) => s.isOptional)) {
+                              openModal("class.optional_subjects", { class: cls });
+                            } else {
+                              toast.info("No optional subjects defined for this class.");
+                            }
+                          }}
+                          className="h-7 text-xs gap-1 px-2"
+                        >
+                          <BookOpen className="w-3 h-3" />
+                          Assign
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => openModal("class.upsert", { class: cls })}
                           className="h-7 text-xs gap-1 px-2"
                         >
@@ -398,7 +463,7 @@ function ClassesPage() {
   );
 }
 
-function ClassCard({ cls, onEdit }: { cls: ClassSummary; onEdit: () => void }) {
+function ClassCard({ cls, onEdit, onAssign }: { cls: ClassSummary; onEdit: () => void; onAssign: () => void }) {
   return (
     <Card className="flex flex-col justify-between transition-all duration-200 hover:shadow-md border-border-subtle bg-card">
       <div>
@@ -475,6 +540,15 @@ function ClassCard({ cls, onEdit }: { cls: ClassSummary; onEdit: () => void }) {
       </div>
 
       <CardFooter className="pt-0 pb-4 px-6 flex items-center gap-2 border-t border-border-subtle/50 pt-3">
+        <Button
+          variant="outline"
+          size="sm"
+          className="flex-1 text-xs px-2"
+          onClick={onAssign}
+        >
+          <BookOpen className="w-3.5 h-3.5 mr-1" />
+          Assign
+        </Button>
         <Button
           variant="outline"
           size="sm"

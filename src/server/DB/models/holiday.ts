@@ -34,7 +34,8 @@ const HolidaySchema = new Schema<HolidayDocType>({
   },
 });
 
-// Optional: Prevent duplicate date for same session
-HolidaySchema.index({ date: 1, session_id: 1 }, { unique: true });
+// Unique date per session and fast lookup by session
+HolidaySchema.index({ session_id: 1, date: 1 }, { unique: true });
+HolidaySchema.index({ date: 1, session_id: 1 });
 
 export const HolidayModel = models?.Holiday || model("Holiday", HolidaySchema);

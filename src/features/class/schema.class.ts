@@ -3,12 +3,14 @@ import { z } from "zod";
 export const classFormSchema = z.object({
   class_name: z.string().min(2, "Please enter a valid class name (e.g. 10A)"),
   category: z.enum(["PrePrimary", "Standard"]),
+  teacherIds: z.array(z.string()).max(2),
   _id: z.string(),
   subjects: z
     .array(
       z.object({
         name: z.string().min(1, "Subject name is required"),
         evaluationType: z.enum(["number", "grade"]),
+        isOptional: z.boolean().default(false).optional(),
         _id: z.string().min(1, "Subject name is required"),
       })
     )

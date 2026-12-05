@@ -24,6 +24,8 @@ AttendanceSchema.index(
 );
 AttendanceSchema.index({ class_id: 1, date: 1 });
 AttendanceSchema.index({ class_id: 1, date: 1, status: 1 });
+AttendanceSchema.index({ date: 1 });
+AttendanceSchema.index({ student_id: 1, date: 1 });
 
 export const AttendanceModel: Model<attendanceDocument> =
   models.attendance ||

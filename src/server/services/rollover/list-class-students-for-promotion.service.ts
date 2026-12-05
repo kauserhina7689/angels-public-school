@@ -1,6 +1,7 @@
 import mongoose, { Types } from "mongoose";
 import { ClassModel } from "@/server/DB/models/Class";
-import { StudentModel, StudentDocument } from "@/server/DB/models/student";
+import { ClassStudentRelationModel } from "@/server/DB/models/ClassStudentRelation";
+import { StudentDocument } from "@/server/DB/models/student";
 import { AppError, HttpStatus } from "@/server/http/errors";
 
 export interface PromotionCandidateStudent {
@@ -23,63 +24,83 @@ export async function listClassStudentsForPromotionService(
   sourceClassId: string,
   targetSessionId?: string
 ): Promise<PromotionCandidateStudent[]> {
-  const sourceClass = await ClassModel.findById(sourceClassId).lean();
+  const sourceClassObjId = new mongoose.Types.ObjectId(sourceClassId);
+  const sourceSessionObjId = new mongoose.Types.ObjectId(sourceSessionId);
+
+  const sourceClass = await ClassModel.findById(sourceClassObjId).lean();
   if (!sourceClass) {
     throw new AppError("Class not found", HttpStatus.NOT_FOUND);
   }
 
-  const students = await StudentModel.find({
-    "classes.class_id": new mongoose.Types.ObjectId(sourceClassId),
-    "classes.session_id": new mongoose.Types.ObjectId(sourceSessionId),
+  const sourceRelations = await ClassStudentRelationModel.find({
+    class_id: sourceClassObjId,
+    session_id: sourceSessionObjId,
   })
-    .select("name fatherName serialNumber image_url classes")
-    .populate({
-      path: "classes.class_id",
-      select: "_id class_name session",
-    })
+    .populate("student_id")
     .lean();
 
-  const results: PromotionCandidateStudent[] = students.map((st) => {
-    const raw = st as unknown as StudentDocument;
-    const sourceEnrollment = raw.classes?.find(
-      (c) =>
-        (c.session_id as Types.ObjectId)?.toString() === sourceSessionId &&
-        ((c.class_id as unknown as { _id: Types.ObjectId })?._id?.toString() === sourceClassId ||
-          (c.class_id as Types.ObjectId)?.toString() === sourceClassId)
-    );
+  const studentIds = sourceRelations
+    .map((r) => r.student_id?._id || r.student_id)
+    .filter(Boolean);
 
-    const targetEnrollment = targetSessionId
-      ? raw.classes?.find((c) => (c.session_id as Types.ObjectId)?.toString() === targetSessionId)
-      : undefined;
+  const targetRelationsMap = new Map<
+    string,
+    { _id: string; class_name: string; rollnumber: string }
+  >();
 
-    const targetPopulatedClass = targetEnrollment?.class_id as unknown as {
-      _id: Types.ObjectId;
-      class_name: string;
-    } | undefined;
+  if (targetSessionId && studentIds.length > 0) {
+    const targetSessionObjId = new mongoose.Types.ObjectId(targetSessionId);
+    const targetRelations = await ClassStudentRelationModel.find({
+      session_id: targetSessionObjId,
+      student_id: { $in: studentIds },
+    })
+      .populate("class_id", "_id class_name")
+      .lean();
 
-    return {
-      _id: (raw._id as Types.ObjectId).toString(),
-      name: raw.name,
-      fatherName: raw.fatherName || "",
-      serialNumber: raw.serialNumber,
-      currentRollNumber: sourceEnrollment?.rollnumber || "—",
-      image_url: raw.image_url || "",
-      isAlreadyEnrolledInTargetSession: !!targetEnrollment,
-      targetSessionClass: targetPopulatedClass?._id
-        ? {
-            _id: targetPopulatedClass._id.toString(),
-            class_name: targetPopulatedClass.class_name,
-            rollnumber: targetEnrollment?.rollnumber || "",
-          }
-        : undefined,
-    };
-  });
+    for (const tr of targetRelations) {
+      const sId = tr.student_id.toString();
+      const clsDoc = tr.class_id as unknown as { _id: Types.ObjectId; class_name: string } | undefined;
+      targetRelationsMap.set(sId, {
+        _id: clsDoc?._id ? clsDoc._id.toString() : String(tr.class_id || ""),
+        class_name: clsDoc?.class_name || "Unassigned",
+        rollnumber: tr.rollnumber || "",
+      });
+    }
+  }
 
-  // Sort by roll number numerically if possible, otherwise by serial number
+  const results: PromotionCandidateStudent[] = [];
+
+  for (const rel of sourceRelations) {
+    const student = rel.student_id as unknown as StudentDocument;
+    if (!student) continue;
+
+    const sId = (student._id as Types.ObjectId).toString();
+    const targetClassInfo = targetRelationsMap.get(sId);
+
+    const rawRoll = rel.rollnumber != null ? String(rel.rollnumber).trim() : "";
+    results.push({
+      _id: sId,
+      name: student.name,
+      fatherName: student.fatherName || "",
+      serialNumber: student.serialNumber,
+      currentRollNumber: rawRoll || "—",
+      image_url: student.image_url || "",
+      isAlreadyEnrolledInTargetSession: !!targetClassInfo,
+      targetSessionClass: targetClassInfo,
+    });
+  }
+
+  // Natural sort by roll number (e.g. 1, 2, 10, 10A), fallback to serial number
   return results.sort((a, b) => {
-    const numA = parseInt(a.currentRollNumber, 10);
-    const numB = parseInt(b.currentRollNumber, 10);
-    if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
-    return a.serialNumber - b.serialNumber;
+    const rollA = a.currentRollNumber != null ? String(a.currentRollNumber).trim() : "";
+    const rollB = b.currentRollNumber != null ? String(b.currentRollNumber).trim() : "";
+    if (rollA && rollB && rollA !== "—" && rollB !== "—") {
+      const cmp = rollA.localeCompare(rollB, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+      if (cmp !== 0) return cmp;
+    }
+    return (a.serialNumber ?? 0) - (b.serialNumber ?? 0);
   });
 }

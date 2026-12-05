@@ -50,6 +50,9 @@ MarksSchema.index(
   { examType: 1, student_id: 1, class_id: 1, subject_id: 1 },
   { unique: true }
 );
+MarksSchema.index({ class_id: 1, examType: 1, subject_id: 1 });
+MarksSchema.index({ class_id: 1, student_id: 1 });
+MarksSchema.index({ student_id: 1, class_id: 1 });
 
 export const MarksModel =
   models.Marks || model<MarksDocument>("Marks", MarksSchema);

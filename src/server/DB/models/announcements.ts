@@ -10,6 +10,8 @@ const announcementsSchema = new Schema<announcementDocument>({
   attachment: { type: String },
 });
 
+announcementsSchema.index({ date: -1 });
+
 export const AnnounementsModel: Model<announcementDocument> =
   models.announcements ||
   model<announcementDocument>("announcements", announcementsSchema);

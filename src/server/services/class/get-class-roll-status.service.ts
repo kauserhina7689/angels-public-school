@@ -1,6 +1,7 @@
 import mongoose, { Types } from "mongoose";
 import { ClassModel } from "@/server/DB/models/Class";
-import { StudentModel, StudentDocument } from "@/server/DB/models/student";
+import { ClassStudentRelationModel } from "@/server/DB/models/ClassStudentRelation";
+import { StudentDocument } from "@/server/DB/models/student";
 import { AppError, HttpStatus } from "@/server/http/errors";
 
 export interface StudentRollItem {
@@ -28,41 +29,46 @@ export async function getClassRollStatusService(
   sessionId: string,
   classId: string
 ): Promise<ClassRollStatusResult> {
-  const cls = await ClassModel.findById(classId).lean();
+  const classObjId = new mongoose.Types.ObjectId(classId);
+  const sessionObjId = new mongoose.Types.ObjectId(sessionId);
+
+  const [cls, relations] = await Promise.all([
+    ClassModel.findById(classObjId).lean(),
+    ClassStudentRelationModel.find({
+      class_id: classObjId,
+      session_id: sessionObjId,
+    })
+      .populate("student_id")
+      .lean(),
+  ]);
+
   if (!cls) {
     throw new AppError("Class not found", HttpStatus.NOT_FOUND);
   }
 
-  const students = await StudentModel.find({
-    "classes.class_id": new mongoose.Types.ObjectId(classId),
-    "classes.session_id": new mongoose.Types.ObjectId(sessionId),
-  })
-    .select("name fatherName serialNumber image_url classes")
-    .lean();
+  const studentList: StudentRollItem[] = [];
 
-  const studentList: StudentRollItem[] = students.map((st) => {
-    const raw = st as unknown as StudentDocument;
-    const enrollment = raw.classes?.find(
-      (c) =>
-        (c.session_id as Types.ObjectId)?.toString() === sessionId &&
-        ((c.class_id as unknown as { _id: Types.ObjectId })?._id?.toString() === classId ||
-          (c.class_id as Types.ObjectId)?.toString() === classId)
-    );
+  for (const rel of relations) {
+    const student = rel.student_id as unknown as StudentDocument;
+    if (!student) continue;
 
-    return {
-      _id: (raw._id as Types.ObjectId).toString(),
-      name: raw.name,
-      fatherName: raw.fatherName || "",
-      serialNumber: raw.serialNumber,
-      currentRollNumber: enrollment?.rollnumber || "—",
-      image_url: raw.image_url || "",
-    };
-  });
+    const rawRoll = rel.rollnumber != null ? String(rel.rollnumber).trim() : "";
+    studentList.push({
+      _id: (student._id as Types.ObjectId).toString(),
+      name: student.name,
+      fatherName: student.fatherName || "",
+      serialNumber: student.serialNumber,
+      currentRollNumber: rawRoll || "—",
+      image_url: student.image_url || "",
+    });
+  }
 
   // Sort naturally by numeric roll number if valid, otherwise by serial number
   studentList.sort((a, b) => {
-    const numA = parseInt(a.currentRollNumber, 10);
-    const numB = parseInt(b.currentRollNumber, 10);
+    const rollA = a.currentRollNumber != null ? String(a.currentRollNumber).trim() : "";
+    const rollB = b.currentRollNumber != null ? String(b.currentRollNumber).trim() : "";
+    const numA = parseInt(rollA, 10);
+    const numB = parseInt(rollB, 10);
     if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
     return a.serialNumber - b.serialNumber;
   });
@@ -73,7 +79,7 @@ export async function getClassRollStatusService(
   const validNumericRolls: number[] = [];
 
   for (const s of studentList) {
-    const r = s.currentRollNumber.trim();
+    const r = s.currentRollNumber != null ? String(s.currentRollNumber).trim() : "—";
     rollCounts.set(r, (rollCounts.get(r) || 0) + 1);
 
     const parsed = parseInt(r, 10);
@@ -105,7 +111,12 @@ export async function getClassRollStatusService(
     }
 
     hasGaps = missingNumbers.length > 0 || sortedNumeric.length !== totalStudents;
-    isContiguous = !hasDuplicates && !hasGaps && sortedNumeric.length === totalStudents && sortedNumeric[0] === 1 && sortedNumeric[totalStudents - 1] === totalStudents;
+    isContiguous =
+      !hasDuplicates &&
+      !hasGaps &&
+      sortedNumeric.length === totalStudents &&
+      sortedNumeric[0] === 1 &&
+      sortedNumeric[totalStudents - 1] === totalStudents;
   } else {
     isContiguous = true;
   }

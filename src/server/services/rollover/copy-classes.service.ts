@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { ClassModel } from "@/server/DB/models/Class";
-import { Session } from "@/server/DB/models/session";
+import { Session, ISession } from "@/server/DB/models/session";
 import { CopyClassesInput } from "@/server/validators/rollover.validator";
 import { AppError, HttpStatus } from "@/server/http/errors";
 
@@ -19,8 +19,8 @@ export async function copyClassesService(input: CopyClassesInput): Promise<CopyC
   }
 
   const [sourceSession, targetSession] = await Promise.all([
-    Session.findById(sourceSessionId).lean(),
-    Session.findById(targetSessionId).lean(),
+    Session.findById(sourceSessionId).select("_id name startDate").lean<ISession>(),
+    Session.findById(targetSessionId).select("_id name startDate").lean<ISession>(),
   ]);
 
   if (!sourceSession) {
@@ -28,6 +28,14 @@ export async function copyClassesService(input: CopyClassesInput): Promise<CopyC
   }
   if (!targetSession) {
     throw new AppError("Target academic session not found.", HttpStatus.NOT_FOUND);
+  }
+
+  // M1: Validate temporal ordering
+  if (new Date(targetSession.startDate) <= new Date(sourceSession.startDate)) {
+    throw new AppError(
+      `Target session (${targetSession.name}) must start after source session (${sourceSession.name}).`,
+      HttpStatus.BAD_REQUEST
+    );
   }
 
   const query: Record<string, unknown> = { session: sourceSessionId };
@@ -51,37 +59,54 @@ export async function copyClassesService(input: CopyClassesInput): Promise<CopyC
   const createdClasses: CopyClassesResult["createdClasses"] = [];
   const skippedClasses: CopyClassesResult["skippedClasses"] = [];
 
-  for (const srcClass of sourceClasses) {
-    const normalizedName = srcClass.class_name.trim().toLowerCase();
-    const existing = existingTargetNames.get(normalizedName);
+  const dbSession = await mongoose.startSession();
+  dbSession.startTransaction();
 
-    if (existing) {
-      skippedClasses.push({
-        _id: existing._id.toString(),
-        class_name: srcClass.class_name,
-        reason: "Class already exists in target session",
+  try {
+    for (const srcClass of sourceClasses) {
+      const normalizedName = srcClass.class_name.trim().toLowerCase();
+      const existing = existingTargetNames.get(normalizedName);
+
+      if (existing) {
+        skippedClasses.push({
+          _id: existing._id.toString(),
+          class_name: srcClass.class_name,
+          reason: "Class already exists in target session",
+        });
+        continue;
+      }
+
+      const cleanSubjects = (srcClass.subjects || []).map((sub) => ({
+        name: sub.name,
+        evaluationType: sub.evaluationType || "number",
+      }));
+
+      const [newClass] = await ClassModel.create(
+        [
+          {
+            class_name: srcClass.class_name,
+            category: srcClass.category || "Standard",
+            session: new mongoose.Types.ObjectId(targetSessionId),
+            students: [],
+            subjects: cleanSubjects,
+          },
+        ],
+        { session: dbSession }
+      );
+
+      createdClasses.push({
+        _id: newClass._id.toString(),
+        class_name: newClass.class_name,
+        subjectCount: cleanSubjects.length,
       });
-      continue;
     }
 
-    const cleanSubjects = (srcClass.subjects || []).map((sub) => ({
-      name: sub.name,
-      evaluationType: sub.evaluationType || "number",
-    }));
-
-    const newClass = await ClassModel.create({
-      class_name: srcClass.class_name,
-      category: srcClass.category || "Standard",
-      session: new mongoose.Types.ObjectId(targetSessionId),
-      students: [],
-      subjects: cleanSubjects,
-    });
-
-    createdClasses.push({
-      _id: newClass._id.toString(),
-      class_name: newClass.class_name,
-      subjectCount: cleanSubjects.length,
-    });
+    await dbSession.commitTransaction();
+    dbSession.endSession();
+  } catch (error) {
+    await dbSession.abortTransaction();
+    dbSession.endSession();
+    throw error;
   }
 
   return {

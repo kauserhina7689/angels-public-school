@@ -34,14 +34,10 @@ export const EXAMS_CONFIG = {
   [CLASS_CATEGORIES.STANDARD]: {
     excludeGradeSubjectsFromTotal: true,
     exams: {
-      quarterly: { label: "Quarterly Exam", maxMarks: 50 },
-      halfYearly: { label: "Half Yearly", maxMarks: 100 },
-      annual: { label: "Annual Exam", maxMarks: 100 },
-      // Legacy exams retained to prevent breaking old records
-      unitTest1: { label: "Unit Test 1 (Legacy)", maxMarks: 30 },
-      unitTest2: { label: "Unit Test 2 (Legacy)", maxMarks: 30 },
-      halfYearlyExam: { label: "Half Yearly (Legacy)", maxMarks: 70 },
-      annualFinal: { label: "Annual Final (Legacy)", maxMarks: 70 },
+      unitTest1: { label: "Unit Test 1", maxMarks: 30 },
+      halfYearlyExam: { label: "Half Yearly", maxMarks: 70 },
+      unitTest2: { label: "Unit Test 2", maxMarks: 30 },
+      annualFinal: { label: "Annual Final", maxMarks: 70 },
     },
   },
 };

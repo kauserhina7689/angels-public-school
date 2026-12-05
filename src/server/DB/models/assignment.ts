@@ -41,6 +41,9 @@ const AssignmentSchema = new Schema<AssignmentDocument>({
   ],
 });
 
+AssignmentSchema.index({ session_id: 1, date: -1 });
+AssignmentSchema.index({ class_id: 1, session_id: 1, date: -1 });
+
 export const AssignmentModel: Model<AssignmentDocument> =
   models.Assignment ||
   model<AssignmentDocument>("Assignment", AssignmentSchema);

@@ -34,7 +34,7 @@ import { SessionSwitcher } from "./session-switcher";
 import { NavUser } from "./nav-user";
 import { useSessionStore } from "@/stores/session.store";
 
-export const menuGroups = [
+export const getMenuGroups = (role?: string) => [
   {
     label: "Main Menu",
     items: [
@@ -43,46 +43,67 @@ export const menuGroups = [
         href: "/school",
         icon: LayoutDashboard,
       },
-      {
-        title: "Sessions",
-        href: "/school/sessions",
-        icon: Calendar,
-      },
+      ...(role === "admin"
+        ? [
+            {
+              title: "Sessions",
+              href: "/school/sessions",
+              icon: Calendar,
+            },
+          ]
+        : []),
     ],
   },
   {
     label: "Management",
     items: [
+      ...(role === "admin"
+        ? [
+            {
+              title: "Staff",
+              href: "/school/users",
+              icon: Users,
+            },
+          ]
+        : []),
       {
         title: "Students",
         href: "/school/students",
         icon: Users,
       },
-      {
-        title: "Classes",
-        href: "/school/classes",
-        icon: NotebookPen,
-      },
+      ...(role === "admin"
+        ? [
+            {
+              title: "Classes",
+              href: "/school/classes",
+              icon: NotebookPen,
+            },
+          ]
+        : []),
       {
         title: "Attendance",
         href: "/school/attendance",
         icon: ClipboardCheck,
       },
-      {
-        title: "Roll Numbers",
-        href: "/school/roll-numbers",
-        icon: ListOrdered,
-      },
-      {
-        title: "Rollover & Promotion",
-        href: "/school/rollover",
-        icon: ArrowRightLeft,
-      },
-      {
-        title: "Holidays",
-        href: "/school/holidays",
-        icon: Calendar1Icon,
-      },
+      ...(role === "admin"
+        ? [
+            {
+              title: "Roll Numbers",
+              href: "/school/roll-numbers",
+              icon: ListOrdered,
+            },
+            {
+              title: "Rollover & Promotion",
+              href: "/school/rollover",
+              icon: ArrowRightLeft,
+            },
+            {
+              title: "Holidays",
+              href: "/school/holidays",
+              icon: Calendar1Icon,
+            },
+          ]
+        : []),
     ],
   },
   {
@@ -110,6 +131,39 @@ export const menuGroups = [
       },
     ],
   },
+  ...(role === "admin" || role === "accountant"
+    ? [
+        {
+          label: "Finance & Fees",
+          items: [
+            {
+              title: "Fee Dues Register",
+              href: "/school/fees",
+              icon: ListOrdered,
+            },
+            {
+              title: "Collect Fee (POS)",
+              href: "/school/fees/collect",
+              icon: ArrowRightLeft,
+            },
+            ...(role === "admin"
+              ? [
+                  {
+                    title: "Fee Structures",
+                    href: "/school/fees/structures",
+                    icon: BookOpen,
+                  },
+                ]
+              : []),
+            {
+              title: "Transactions Ledger",
+              href: "/school/fees/transactions",
+              icon: ScrollText,
+            },
+          ],
+        },
+      ]
+    : []),
 ];
 
 interface SchoolSidebarProps {
@@ -124,6 +178,7 @@ interface SchoolSidebarProps {
     name: string;
     email: string;
     avatar?: string;
+    role?: string;
   };
 }
 
@@ -133,6 +188,7 @@ export function SchoolSidebar({
   user = {
     name: "School Administrator",
     email: "admin@schoolerp.com",
+    role: "admin",
   },
 }: SchoolSidebarProps) {
   const pathname = usePathname();
@@ -141,6 +197,8 @@ export function SchoolSidebar({
   useEffect(() => {
     hydrate(sessions, currentSessionId);
   }, [hydrate, sessions, currentSessionId]);
+
+  const menuGroups = getMenuGroups(user?.role);
 
   return (
     <Sidebar collapsible="icon" className="border-r border-border-subtle bg-card">

@@ -3,27 +3,45 @@
 import { connectDB } from "@/server/DB";
 import { getCurrentSession } from "./session";
 import { ClassModel } from "@/server/DB/models/Class";
+import { ClassStudentRelationModel } from "@/server/DB/models/ClassStudentRelation";
 import mongoose from "mongoose";
-import { StudentDocument, StudentModel } from "@/server/DB/models/student";
+import { StudentDocument } from "@/server/DB/models/student";
 
 export async function getClasses() {
   try {
     await connectDB();
     const session = await getCurrentSession();
-    const classes = await ClassModel.find({ session }).select(
-      "-__v -createdAt -updatedAt"
-    );
-    return classes.map(({ students, _id, session, class_name, subjects }) => ({
-      session: (session as mongoose.Types.ObjectId).toString(),
-      class_name,
-      _id: (_id as mongoose.Types.ObjectId).toString(),
-      students: (students as unknown as mongoose.Types.ObjectId[]).map((st) =>
-        st.toString()
-      ),
-      subjects: subjects.map(({ name, _id }) => {
-        return { name, _id: _id!.toString() };
-      }),
-    }));
+    if (!session) return [];
+
+    const sessionObjId = new mongoose.Types.ObjectId(session);
+    const [classes, relations] = await Promise.all([
+      ClassModel.find({ session: sessionObjId }).select("-__v -createdAt -updatedAt").lean(),
+      ClassStudentRelationModel.find({ session_id: sessionObjId }).select("class_id student_id").lean(),
+    ]);
+
+    const studentsByClassId = new Map<string, string[]>();
+    for (const rel of relations) {
+      const cId = rel.class_id.toString();
+      const stId = rel.student_id.toString();
+      if (!studentsByClassId.has(cId)) {
+        studentsByClassId.set(cId, []);
+      }
+      studentsByClassId.get(cId)!.push(stId);
+    }
+
+    return classes.map(({ _id, session: sess, class_name, subjects }) => {
+      const classIdStr = (_id as mongoose.Types.ObjectId).toString();
+      return {
+        session: (sess as mongoose.Types.ObjectId).toString(),
+        class_name,
+        _id: classIdStr,
+        students: studentsByClassId.get(classIdStr) || [],
+        subjects: subjects.map(({ name, _id: subId }) => ({
+          name,
+          _id: subId!.toString(),
+        })),
+      };
+    });
   } catch (error) {
     console.log(error);
     return [];
@@ -34,55 +52,53 @@ export async function getPopulatedClasses() {
   try {
     await connectDB();
     const session = (await getCurrentSession())!;
-    await StudentModel.init();
-    const classes = await ClassModel.find({ session })
-      .select("-__v -createdAt -updatedAt")
-      .populate(
-        "students",
-        "_id name fatherName classes motherName address mobileNumber adhaarNumber serialNumber rollnumber bloodGroup dob image_url image_public_id"
-      );
-    const formattedClasses = classes.map(({ students, _id, class_name }) => ({
-      session,
-      class_name,
-      _id: (_id as mongoose.Types.ObjectId).toString(),
-      students: students.map((student) => {
-        const {
-          _id: stId,
-          name,
-          fatherName,
-          motherName,
-          address,
-          mobileNumber,
-          adhaarNumber,
-          serialNumber,
-          bloodGroup,
-          dob,
-          image_url,
-          image_public_id,
-          classes,
-        } = student as unknown as StudentDocument;
-        return {
-          _id: (stId as mongoose.Types.ObjectId).toString(),
-          class_id: (_id as mongoose.Types.ObjectId).toString(),
-          name,
-          fatherName,
-          motherName,
-          address,
-          mobileNumber,
-          adhaarNumber,
-          serialNumber,
-          rollnumber: classes.find(
-            (c) =>
-              (c.session_id as mongoose.Types.ObjectId).toString() == session!
-          )!.rollnumber,
-          bloodGroup,
-          dob,
-          image_url,
-          image_public_id,
-        };
-      }),
-    }));
-    return formattedClasses;
+    if (!session) return [];
+
+    const sessionObjId = new mongoose.Types.ObjectId(session);
+    const [classes, relations] = await Promise.all([
+      ClassModel.find({ session: sessionObjId }).select("-__v -createdAt -updatedAt").lean(),
+      ClassStudentRelationModel.find({ session_id: sessionObjId })
+        .populate("student_id")
+        .lean(),
+    ]);
+
+    const studentsByClassId = new Map<string, Array<Record<string, unknown>>>();
+    for (const rel of relations) {
+      const student = rel.student_id as unknown as StudentDocument;
+      if (!student) continue;
+
+      const cId = rel.class_id.toString();
+      if (!studentsByClassId.has(cId)) {
+        studentsByClassId.set(cId, []);
+      }
+
+      studentsByClassId.get(cId)!.push({
+        _id: (student._id as mongoose.Types.ObjectId).toString(),
+        class_id: cId,
+        name: student.name,
+        fatherName: student.fatherName,
+        motherName: student.motherName,
+        address: student.address,
+        mobileNumber: student.mobileNumber,
+        adhaarNumber: student.adhaarNumber,
+        serialNumber: student.serialNumber,
+        rollnumber: rel.rollnumber || "—",
+        bloodGroup: student.bloodGroup,
+        dob: student.dob,
+        image_url: student.image_url,
+        image_public_id: student.image_public_id,
+      });
+    }
+
+    return classes.map(({ _id, class_name }) => {
+      const classIdStr = (_id as mongoose.Types.ObjectId).toString();
+      return {
+        session,
+        class_name,
+        _id: classIdStr,
+        students: studentsByClassId.get(classIdStr) || [],
+      };
+    });
   } catch (error) {
     console.log(error);
     return [];

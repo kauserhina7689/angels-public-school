@@ -16,6 +16,10 @@ import {
 import {
   PromoteStudentsResult,
 } from "@/server/services/rollover/promote-students.service";
+import {
+  TargetClassEnrolledStudent,
+  TargetClassRosterResult,
+} from "@/server/services/rollover/get-target-class-roster.service";
 
 export type {
   CopyClassesInput,
@@ -26,6 +30,8 @@ export type {
   PromoteStudentsInput,
   PromoteStudentsResult,
   PromotionAction,
+  TargetClassEnrolledStudent,
+  TargetClassRosterResult,
 };
 
 export interface StudentPromotionDraftState {

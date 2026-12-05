@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { ClassModel } from "@/server/DB/models/Class";
-import { StudentModel } from "@/server/DB/models/student";
+import { ClassStudentRelationModel } from "@/server/DB/models/ClassStudentRelation";
 import { AlignRollNumbersInput } from "@/server/validators/roll-number.validator";
 import { AppError, HttpStatus } from "@/server/http/errors";
 
@@ -24,40 +24,35 @@ export async function alignRollNumbersService(
 
   const classObjId = new mongoose.Types.ObjectId(classId);
   const sessionObjId = new mongoose.Types.ObjectId(sessionId);
-
   const timestamp = Date.now();
 
-  // Phase 1: Assign guaranteed unique temporary roll numbers to avoid MongoDB compound unique index collisions
+  // Phase 1: Assign temporary unique roll numbers to avoid unique index collisions
   for (let i = 0; i < assignments.length; i++) {
     const item = assignments[i];
     const tempRoll = `__tmp_${timestamp}_${i}_${item.studentId.slice(-6)}`;
 
-    await StudentModel.updateOne(
+    await ClassStudentRelationModel.updateOne(
       {
-        _id: new mongoose.Types.ObjectId(item.studentId),
-        "classes.class_id": classObjId,
-        "classes.session_id": sessionObjId,
+        student_id: new mongoose.Types.ObjectId(item.studentId),
+        class_id: classObjId,
+        session_id: sessionObjId,
       },
       {
-        $set: {
-          "classes.$.rollnumber": tempRoll,
-        },
+        $set: { rollnumber: tempRoll },
       }
     );
   }
 
-  // Phase 2: Assign the final contiguous roll numbers
+  // Phase 2: Assign final aligned roll numbers
   for (const item of assignments) {
-    await StudentModel.updateOne(
+    await ClassStudentRelationModel.updateOne(
       {
-        _id: new mongoose.Types.ObjectId(item.studentId),
-        "classes.class_id": classObjId,
-        "classes.session_id": sessionObjId,
+        student_id: new mongoose.Types.ObjectId(item.studentId),
+        class_id: classObjId,
+        session_id: sessionObjId,
       },
       {
-        $set: {
-          "classes.$.rollnumber": item.rollNumber.trim(),
-        },
+        $set: { rollnumber: item.rollNumber.trim() },
       }
     );
   }
