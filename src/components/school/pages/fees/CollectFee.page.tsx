@@ -163,21 +163,21 @@ export default function CollectFeePage() {
   };
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @2xl/main:gap-2.5">
       <PageHeader
         title="Fee Collection Terminal (POS)"
         description="Record dated payments, partial collections with automatic FIFO fee breakdown"
       />
 
       {/* Student Selection Bar (Scalable for 10,000+ Students) */}
-      <div className="p-2 sm:p-2.5 bg-surface rounded-xl border border-border-subtle shrink-0 flex flex-col md:flex-row md:items-center gap-2">
+      <div className="p-2 @2xl/main:p-2.5 bg-surface rounded-xl border border-border-subtle shrink-0 flex flex-col @2xl/main:flex-row @2xl/main:items-center gap-2">
         <select
           value={selectedClassId}
           onChange={(e) => {
             setSelectedClassId(e.target.value);
             setSelectedStudentId("");
           }}
-          className="h-10 text-xs bg-card border border-border-subtle rounded-xl px-3 text-foreground focus:ring-1 focus:ring-primary md:w-56 shrink-0"
+          className="h-10 text-xs bg-card border border-border-subtle rounded-xl px-3 text-foreground focus:ring-1 focus:ring-primary w-full @2xl/main:w-56 shrink-0"
         >
           <option value="">All Classes (School-wide)</option>
           {classes.map((c) => (
@@ -187,7 +187,7 @@ export default function CollectFeePage() {
           ))}
         </select>
 
-        <div className="flex-1 min-w-[260px]">
+        <div className="flex-1 min-w-0 w-full">
           <StudentSearchCombobox
             classId={selectedClassId || undefined}
             selectedStudentId={selectedStudentId}
@@ -209,11 +209,11 @@ export default function CollectFeePage() {
       </div>
 
       {/* Main Split Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 min-h-0 overflow-hidden">
+      <div className="grid grid-cols-1 @4xl/main:grid-cols-12 gap-3 flex-1 min-h-0 overflow-y-auto @4xl/main:overflow-hidden pb-2 @4xl/main:pb-0">
         {/* Left Column: Student Account Ledger & Installment Status (7 Cols) */}
-        <div className="lg:col-span-7 flex flex-col h-full min-h-0 overflow-hidden gap-2">
+        <div className="@4xl/main:col-span-7 flex flex-col @4xl/main:h-full @4xl/main:min-h-0 @4xl/main:overflow-hidden gap-2">
           {!selectedStudentId ? (
-            <Card className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-card border-dashed">
+            <Card className="flex-1 flex flex-col items-center justify-center p-6 @2xl/main:p-8 text-center bg-card border-dashed min-h-[200px]">
               <User className="w-12 h-12 text-muted-foreground/40 mb-3" />
               <h3 className="font-semibold text-sm text-foreground">No Student Selected</h3>
               <p className="text-xs text-muted-foreground max-w-xs mt-1">
@@ -227,12 +227,12 @@ export default function CollectFeePage() {
               <Skeleton className="h-48 w-full rounded-xl" />
             </Card>
           ) : feeDetails ? (
-            <div className="flex flex-col flex-1 min-h-0 overflow-hidden gap-2">
+            <div className="flex flex-col @4xl/main:flex-1 @4xl/main:min-h-0 @4xl/main:overflow-hidden gap-2">
               {/* Profile & Summary Top Card */}
               <Card className="p-3 bg-card border-border-subtle shrink-0">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="font-bold text-sm text-foreground">
+                <div className="flex flex-col @md/main:flex-row @md/main:items-start @md/main:justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-sm text-foreground truncate">
                       {feeDetails.student.name}
                     </h3>
                     <p className="text-xs text-muted-foreground">
@@ -244,37 +244,37 @@ export default function CollectFeePage() {
                       </p>
                     )}
                   </div>
-                  <div className="text-right">
+                  <div className="@md/main:text-right shrink-0">
                     <span className="text-[10px] text-muted-foreground block">Net Due</span>
-                    <span className="text-base font-bold font-mono text-destructive">
+                    <span className="text-base font-bold font-mono tabular-nums text-destructive">
                       ₹{netDue.toLocaleString("en-IN")}
                     </span>
                   </div>
                 </div>
 
                 {/* Metrics ribbon */}
-                <div className="grid grid-cols-4 gap-2 mt-3 pt-2.5 border-t border-border-subtle text-xs">
+                <div className="grid grid-cols-2 @md/main:grid-cols-4 gap-2.5 mt-3 pt-2.5 border-t border-border-subtle text-xs">
                   <div>
                     <span className="text-[10px] text-muted-foreground block">Plan Fee</span>
-                    <span className="font-mono font-medium text-foreground">
+                    <span className="font-mono tabular-nums font-medium text-foreground">
                       ₹{summary?.grossTotal.toLocaleString("en-IN")}
                     </span>
                   </div>
                   <div>
                     <span className="text-[10px] text-muted-foreground block">Concession</span>
-                    <span className="font-mono font-medium text-emerald-600">
+                    <span className="font-mono tabular-nums font-medium text-emerald-600 dark:text-emerald-400">
                       -₹{summary?.discountAmount.toLocaleString("en-IN")}
                     </span>
                   </div>
                   <div>
                     <span className="text-[10px] text-muted-foreground block">Total Paid</span>
-                    <span className="font-mono font-medium text-emerald-600">
+                    <span className="font-mono tabular-nums font-medium text-emerald-600 dark:text-emerald-400">
                       ₹{summary?.totalPaid.toLocaleString("en-IN")}
                     </span>
                   </div>
                   <div>
                     <span className="text-[10px] text-muted-foreground block">Overdue</span>
-                    <span className="font-mono font-bold text-destructive">
+                    <span className="font-mono tabular-nums font-bold text-destructive">
                       ₹{overdue.toLocaleString("en-IN")}
                     </span>
                   </div>
@@ -282,20 +282,20 @@ export default function CollectFeePage() {
               </Card>
 
               {/* Installment Breakdown Timeline */}
-              <Card className="flex flex-col flex-1 min-h-0 overflow-hidden bg-card border-border-subtle">
+              <Card className="flex flex-col @4xl/main:flex-1 min-h-0 overflow-hidden bg-card border-border-subtle">
                 <CardHeader className="p-3 pb-2 border-b border-border-subtle shrink-0">
                   <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Chronological Fee Schedule & Installments
                   </CardTitle>
                 </CardHeader>
-                <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5">
+                <div className="max-h-[320px] @4xl/main:max-h-none @4xl/main:flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5">
                   {installments.map((inst, idx: number) => (
                     <div
                       key={idx}
-                      className="p-2.5 rounded-lg border border-border-subtle bg-surface/40 flex items-center justify-between text-xs hover:bg-surface transition-colors"
+                      className="p-2.5 rounded-lg border border-border-subtle bg-surface/40 flex items-center justify-between gap-2 text-xs hover:bg-surface transition-colors"
                     >
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-1.5">
+                      <div className="space-y-0.5 min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-semibold text-foreground">
                             {inst.name}
                           </span>
@@ -308,17 +308,17 @@ export default function CollectFeePage() {
                         </p>
                       </div>
 
-                      <div className="text-right space-y-0.5">
+                      <div className="text-right space-y-0.5 shrink-0">
                         <div className="flex items-center justify-end gap-2">
-                          <span className="font-mono text-xs font-semibold text-foreground">
+                          <span className="font-mono tabular-nums text-xs font-semibold text-foreground">
                             ₹{inst.amount.toLocaleString("en-IN")}
                           </span>
                           {inst.status === "paid" ? (
-                            <Badge className="bg-emerald-500/10 text-emerald-600 border-none text-[9px] px-1.5 py-0">
+                            <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-none text-[9px] px-1.5 py-0">
                               Paid
                             </Badge>
                           ) : inst.status === "partial" ? (
-                            <Badge className="bg-amber-500/10 text-amber-600 border-none text-[9px] px-1.5 py-0">
+                            <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-none text-[9px] px-1.5 py-0 tabular-nums">
                               Bal ₹{inst.remainingDue}
                             </Badge>
                           ) : (
@@ -370,7 +370,7 @@ export default function CollectFeePage() {
                           <p className="font-mono font-semibold text-[11px] text-foreground">
                             {p.receiptNo}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-[10px] text-muted-foreground tabular-nums">
                             ₹{p.amountPaid} • {p.paymentDate}
                           </p>
                         </div>
@@ -384,7 +384,7 @@ export default function CollectFeePage() {
         </div>
 
         {/* Right Column: Collection POS Terminal (5 Cols) */}
-        <Card className="lg:col-span-5 flex flex-col h-full min-h-0 overflow-hidden bg-card border-border-subtle">
+        <Card className="@4xl/main:col-span-5 flex flex-col @4xl/main:h-full @4xl/main:min-h-0 @4xl/main:overflow-hidden bg-card border-border-subtle">
           <CardHeader className="p-4 pb-3 border-b border-border-subtle shrink-0">
             <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-primary" />
@@ -392,8 +392,8 @@ export default function CollectFeePage() {
             </CardTitle>
           </CardHeader>
 
-          <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <form onSubmit={handleSubmit} className="flex flex-col @4xl/main:flex-1 @4xl/main:min-h-0 @4xl/main:overflow-hidden">
+            <div className="@4xl/main:flex-1 @4xl/main:overflow-y-auto p-4 space-y-4">
               {/* Payment Date */}
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold text-foreground">
@@ -403,24 +403,24 @@ export default function CollectFeePage() {
                   type="date"
                   value={paymentDate}
                   onChange={(e) => setPaymentDate(e.target.value)}
-                  className="h-9 bg-surface text-xs font-mono"
+                  className="h-9 bg-surface text-xs font-mono w-full"
                   required
                 />
               </div>
 
               {/* Amount Input & Quick Fill */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-1 @md/main:flex-row @md/main:items-center @md/main:justify-between">
                   <Label className="text-xs font-semibold text-foreground">
                     Collection Amount (₹)
                   </Label>
                   {netDue > 0 && (
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5">
                       {overdue > 0 && (
                         <button
                           type="button"
                           onClick={() => setAmount(overdue)}
-                          className="text-[10px] text-destructive hover:underline font-semibold"
+                          className="text-[10px] text-destructive hover:underline font-semibold tabular-nums"
                         >
                           Pay Overdue (₹{overdue})
                         </button>
@@ -428,7 +428,7 @@ export default function CollectFeePage() {
                       <button
                         type="button"
                         onClick={() => setAmount(netDue)}
-                        className="text-[10px] text-primary hover:underline font-semibold ml-2"
+                        className="text-[10px] text-primary hover:underline font-semibold tabular-nums"
                       >
                         Pay Full Due (₹{netDue})
                       </button>
@@ -448,7 +448,7 @@ export default function CollectFeePage() {
                     onChange={(e) =>
                       setAmount(e.target.value === "" ? "" : Number(e.target.value))
                     }
-                    className="h-10 pl-7 text-base font-bold font-mono bg-surface border-border-subtle focus-visible:ring-primary"
+                    className="h-10 pl-7 text-base font-bold font-mono tabular-nums bg-surface border-border-subtle focus-visible:ring-primary w-full"
                     required
                   />
                 </div>
@@ -462,11 +462,11 @@ export default function CollectFeePage() {
                   </span>
                   <div className="space-y-1">
                     {liveAllocations.map((alloc, idx) => (
-                      <div key={idx} className="flex items-center justify-between text-muted-foreground">
-                        <span>
+                      <div key={idx} className="flex items-center justify-between gap-2 text-muted-foreground">
+                        <span className="min-w-0 truncate">
                           {alloc.name} <span className="text-[10px]">({alloc.period})</span>
                         </span>
-                        <span className="font-mono font-semibold text-foreground">
+                        <span className="font-mono tabular-nums font-semibold text-foreground shrink-0">
                           ₹{alloc.allocated.toLocaleString("en-IN")}
                         </span>
                       </div>
@@ -480,7 +480,7 @@ export default function CollectFeePage() {
                 <Label className="text-xs font-semibold text-foreground">
                   Payment Mode
                 </Label>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-2 @md/main:grid-cols-3 gap-1.5">
                   {(["cash", "upi", "bank_transfer", "cheque", "card"] as PaymentMode[]).map((mode) => (
                     <button
                       key={mode}
@@ -508,7 +508,7 @@ export default function CollectFeePage() {
                     placeholder="e.g. UPI Ref 93821034 / Cheque #000123"
                     value={transactionRef}
                     onChange={(e) => setTransactionRef(e.target.value)}
-                    className="h-9 bg-surface text-xs font-mono"
+                    className="h-9 bg-surface text-xs font-mono w-full"
                   />
                 </div>
               )}
@@ -522,7 +522,7 @@ export default function CollectFeePage() {
                   placeholder="e.g. Paid by father in cash"
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
-                  className="h-9 bg-surface text-xs"
+                  className="h-9 bg-surface text-xs w-full"
                 />
               </div>
             </div>
@@ -531,7 +531,7 @@ export default function CollectFeePage() {
             <div className="p-4 border-t border-border-subtle bg-surface/50 shrink-0">
               <Button
                 type="submit"
-                className="w-full h-10 text-xs font-bold gap-2"
+                className="w-full h-10 text-xs font-bold gap-2 tabular-nums"
                 disabled={collectFee.isPending || !selectedStudentId || !amount}
               >
                 {collectFee.isPending ? (

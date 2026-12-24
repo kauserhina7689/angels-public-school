@@ -63,6 +63,7 @@ import Link from "next/link";
 import { useModal } from "@/stores/modal.store";
 import { useClasses } from "@/features/class";
 import { useStudents, useDeleteStudent, useUnenrollStudent, useUpdateStudentStatus } from "@/features/student";
+import { useUrlFilters } from "@/hooks/use-url-filters";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -74,17 +75,34 @@ import {
 
 const bloodGroups = ["All", "A+", "A−", "B+", "B−", "AB+", "AB−", "O+", "O−"];
 
+const STUDENT_FILTER_DEFAULTS = {
+  search: "",
+  classId: "all",
+  status: "active",
+  bloodGroup: "All",
+  sortBy: "roll",
+  sortOrder: "asc",
+  view: "table",
+  page: "1",
+  limit: "10",
+};
+
 export default function StudentsPage() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [selectedClassFilter, setSelectedClassFilter] = useState("all");
-  const [selectedStatus, setSelectedStatus] = useState("active");
-  const [selectedBloodGroup, setSelectedBloodGroup] = useState("All");
-  const [sortBy, setSortBy] = useState<"roll" | "name" | "serial">("roll");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
-  const [viewMode, setViewMode] = useState<"table" | "grid">("table");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const { filters, setFilters, resetFilters } = useUrlFilters(STUDENT_FILTER_DEFAULTS);
+  const [searchQuery, setSearchQuery] = useState(filters.search);
+  const selectedClassFilter = filters.classId || "all";
+  const selectedStatus = filters.status || "active";
+  const selectedBloodGroup = filters.bloodGroup || "All";
+  const sortBy = (["roll", "name", "serial"].includes(filters.sortBy)
+    ? filters.sortBy
+    : "roll") as "roll" | "name" | "serial";
+  const sortOrder = (filters.sortOrder === "desc" ? "desc" : "asc") as "asc" | "desc";
+  const viewMode = (filters.view === "grid" ? "grid" : "table") as "table" | "grid";
+  const currentPage = Math.max(1, parseInt(filters.page, 10) || 1);
+  const pageSize = Math.max(1, parseInt(filters.limit, 10) || 10);
+  const setViewMode = (val: "table" | "grid") => setFilters({ view: val });
+  const setCurrentPage = (val: number) => setFilters({ page: String(val) });
+  const setPageSize = (val: number) => setFilters({ limit: String(val), page: "1" });
   const [statusModalStudent, setStatusModalStudent] = useState<{ id: string; name: string } | null>(null);
 
   const { data: classes = [] } = useClasses();
@@ -94,19 +112,26 @@ export default function StudentsPage() {
   const { openModal } = useModal();
   const router = useRouter();
 
-  // Debounce search input for fast server-side query
+  // Keep search input synced when URL changes externally (e.g. reset / browser back)
+  useEffect(() => {
+    setSearchQuery(filters.search);
+  }, [filters.search]);
+
+  // Debounce search input -> URL query param
   useEffect(() => {
     const handler = setTimeout(() => {
-      setDebouncedSearch(searchQuery);
+      if (searchQuery !== filters.search) {
+        setFilters({ search: searchQuery, page: "1" });
+      }
     }, 300);
     return () => clearTimeout(handler);
-  }, [searchQuery]);
+  }, [searchQuery, filters.search, setFilters]);
 
   // Fetch paginated students from server (scalable to 10,000+ students)
   const { data, isLoading, error } = useStudents({
     page: currentPage,
     limit: pageSize,
-    search: debouncedSearch.trim() || undefined,
+    search: filters.search.trim() || undefined,
     classId: selectedClassFilter !== "all" ? selectedClassFilter : undefined,
     bloodGroup: selectedBloodGroup !== "All" ? selectedBloodGroup : undefined,
     academicStatus: selectedStatus,
@@ -121,32 +146,26 @@ export default function StudentsPage() {
   // Reset to page 1 whenever filters change
   const handleSearchChange = (val: string) => {
     setSearchQuery(val);
-    setCurrentPage(1);
   };
 
   const handleClassFilterChange = (val: string) => {
-    setSelectedClassFilter(val);
-    setCurrentPage(1);
+    setFilters({ classId: val, page: "1" });
   };
 
   const handleBloodGroupChange = (val: string) => {
-    setSelectedBloodGroup(val);
-    setCurrentPage(1);
+    setFilters({ bloodGroup: val, page: "1" });
   };
 
   const handleStatusChange = (val: string) => {
-    setSelectedStatus(val);
-    setCurrentPage(1);
+    setFilters({ status: val, page: "1" });
   };
 
   const handleSortByChange = (val: "roll" | "name" | "serial") => {
-    setSortBy(val);
-    setCurrentPage(1);
+    setFilters({ sortBy: val, page: "1" });
   };
 
   const handleSortOrderToggle = () => {
-    setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
-    setCurrentPage(1);
+    setFilters({ sortOrder: sortOrder === "asc" ? "desc" : "asc", page: "1" });
   };
 
   const hasActiveFilters =
@@ -157,17 +176,13 @@ export default function StudentsPage() {
 
   const handleResetFilters = () => {
     setSearchQuery("");
-    setDebouncedSearch("");
-    setSelectedClassFilter("all");
-    setSelectedBloodGroup("All");
-    setSelectedStatus("active");
-    setCurrentPage(1);
+    resetFilters();
   };
 
   const filterControls = (
     <>
       <Select value={selectedClassFilter} onValueChange={handleClassFilterChange}>
-        <SelectTrigger className="w-full sm:w-[130px] shrink-0 h-8 bg-card border-border-subtle text-xs">
+        <SelectTrigger className="w-full @4xl/main:w-[130px] shrink-0 h-8 bg-card border-border-subtle text-xs">
           <SelectValue placeholder="All Classes" />
         </SelectTrigger>
         <SelectContent>
@@ -181,7 +196,7 @@ export default function StudentsPage() {
       </Select>
 
       <Select value={selectedBloodGroup} onValueChange={handleBloodGroupChange}>
-        <SelectTrigger className="w-full sm:w-[110px] h-8 bg-card border-border-subtle text-xs">
+        <SelectTrigger className="w-full @4xl/main:w-[110px] shrink-0 h-8 bg-card border-border-subtle text-xs">
           <SelectValue placeholder="Blood Group" />
         </SelectTrigger>
         <SelectContent>
@@ -194,7 +209,7 @@ export default function StudentsPage() {
       </Select>
 
       <Select value={selectedStatus} onValueChange={handleStatusChange}>
-        <SelectTrigger className="w-full sm:w-[130px] shrink-0 h-8 bg-card border-border-subtle text-xs">
+        <SelectTrigger className="w-full @4xl/main:w-[130px] shrink-0 h-8 bg-card border-border-subtle text-xs">
           <SelectValue placeholder="Status" />
         </SelectTrigger>
         <SelectContent>
@@ -207,7 +222,7 @@ export default function StudentsPage() {
 
       <div className="flex gap-2">
         <Select value={sortBy} onValueChange={(val: "roll" | "name" | "serial") => handleSortByChange(val)}>
-          <SelectTrigger className="w-full sm:w-[120px] h-8 bg-card border-border-subtle text-xs">
+          <SelectTrigger className="w-full @4xl/main:w-[120px] h-8 bg-card border-border-subtle text-xs">
             <SelectValue placeholder="Sort by" />
           </SelectTrigger>
           <SelectContent>
@@ -228,12 +243,12 @@ export default function StudentsPage() {
         </Button>
       </div>
 
-      <div className="bg-card border border-border-subtle rounded-lg p-0.5 flex items-center gap-0.5 w-full sm:w-auto">
+      <div className="bg-card border border-border-subtle rounded-lg p-0.5 flex items-center gap-0.5 w-full @4xl/main:w-auto shrink-0">
         <Button
           variant={viewMode === "table" ? "secondary" : "ghost"}
           size="sm"
           onClick={() => setViewMode("table")}
-          className="h-7 px-2 text-xs gap-1 flex-1 sm:flex-none"
+          className="h-7 px-2 text-xs gap-1 flex-1 @4xl/main:flex-none"
         >
           <List className="h-3 w-3" />
           Table
@@ -242,7 +257,7 @@ export default function StudentsPage() {
           variant={viewMode === "grid" ? "secondary" : "ghost"}
           size="sm"
           onClick={() => setViewMode("grid")}
-          className="h-7 px-2 text-xs gap-1 flex-1 sm:flex-none"
+          className="h-7 px-2 text-xs gap-1 flex-1 @4xl/main:flex-none"
         >
           <LayoutGrid className="h-3 w-3" />
           Grid
@@ -252,29 +267,29 @@ export default function StudentsPage() {
   );
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @2xl/main:gap-2.5">
       <PageHeader
         title="Student Directory"
         description="Search, filter, and manage enrolled students across all active class sections"
       >
-        <Button size="sm" className="w-full sm:w-auto h-8 text-xs" onClick={() => openModal("student.upsert", {})}>
+        <Button size="sm" className="w-full @2xl/main:w-auto h-8 text-xs" onClick={() => openModal("student.upsert", {})}>
           <Plus className="w-3.5 h-3.5 mr-1.5" />
           Add Student
         </Button>
       </PageHeader>
 
-      {/* Top Metrics Cards - Hidden on Mobile */}
-      <div className="hidden sm:grid lg:grid-cols-4 gap-1.5 sm:gap-2 shrink-0">
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+      {/* Top Metrics Cards - Hidden on Narrow Containers */}
+      <div className="hidden @md/main:grid @md/main:grid-cols-2 @4xl/main:grid-cols-4 gap-2 @2xl/main:gap-2.5 shrink-0">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Total Students
             </span>
-            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-primary-subtle flex items-center justify-center text-primary shrink-0">
-              <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <div className="w-5 h-5 @2xl/main:w-6 @2xl/main:h-6 rounded-md bg-primary-subtle flex items-center justify-center text-primary shrink-0">
+              <Users className="w-3 h-3 @2xl/main:w-3.5 @2xl/main:h-3.5" />
             </div>
           </div>
-          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+          <div className="text-sm @2xl/main:text-base font-bold text-foreground mt-0.5">
             {isLoading ? (
               <Skeleton className="h-5 w-12 my-0.5" />
             ) : (
@@ -283,16 +298,16 @@ export default function StudentsPage() {
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Total Classes
             </span>
-            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-info-subtle flex items-center justify-center text-info-subtle-foreground shrink-0">
-              <Layers className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <div className="w-5 h-5 @2xl/main:w-6 @2xl/main:h-6 rounded-md bg-info-subtle flex items-center justify-center text-info-subtle-foreground shrink-0">
+              <Layers className="w-3 h-3 @2xl/main:w-3.5 @2xl/main:h-3.5" />
             </div>
           </div>
-          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+          <div className="text-sm @2xl/main:text-base font-bold text-foreground mt-0.5">
             {isLoading ? (
               <Skeleton className="h-5 w-8 my-0.5" />
             ) : (
@@ -301,16 +316,16 @@ export default function StudentsPage() {
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Filtered Result
             </span>
-            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-success-subtle flex items-center justify-center text-success-subtle-foreground shrink-0">
-              <Filter className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <div className="w-5 h-5 @2xl/main:w-6 @2xl/main:h-6 rounded-md bg-success-subtle flex items-center justify-center text-success-subtle-foreground shrink-0">
+              <Filter className="w-3 h-3 @2xl/main:w-3.5 @2xl/main:h-3.5" />
             </div>
           </div>
-          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+          <div className="text-sm @2xl/main:text-base font-bold text-foreground mt-0.5">
             {isLoading ? (
               <Skeleton className="h-5 w-10 my-0.5" />
             ) : (
@@ -319,16 +334,16 @@ export default function StudentsPage() {
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Avg Class Size
             </span>
-            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-warning-subtle flex items-center justify-center text-warning-subtle-foreground shrink-0">
-              <GraduationCap className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <div className="w-5 h-5 @2xl/main:w-6 @2xl/main:h-6 rounded-md bg-warning-subtle flex items-center justify-center text-warning-subtle-foreground shrink-0">
+              <GraduationCap className="w-3 h-3 @2xl/main:w-3.5 @2xl/main:h-3.5" />
             </div>
           </div>
-          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+          <div className="text-sm @2xl/main:text-base font-bold text-foreground mt-0.5">
             {isLoading ? (
               <Skeleton className="h-5 w-8 my-0.5" />
             ) : classes.length > 0 ? (
@@ -341,16 +356,16 @@ export default function StudentsPage() {
       </div>
 
       {/* Filter Toolbar - Compact & Shrink-0 */}
-      <div className="bg-surface p-2 sm:p-2.5 rounded-xl border border-border-subtle shrink-0">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+      <div className="bg-surface p-2 @2xl/main:p-2.5 rounded-xl border border-border-subtle shrink-0">
+        <div className="flex flex-col @4xl/main:flex-row @4xl/main:items-center justify-between gap-2">
           {/* Search Input */}
-          <div className="relative flex-1 min-w-0 lg:min-w-[200px]">
+          <div className="relative flex-1 min-w-0 @4xl/main:min-w-[200px]">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Search by name, roll, serial, father, mobile..."
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-8 h-8 bg-card border-border-subtle text-xs"
+              className="pl-8 h-8 bg-card border-border-subtle text-xs w-full"
             />
             {searchQuery && (
               <button
@@ -362,8 +377,8 @@ export default function StudentsPage() {
             )}
           </div>
 
-          {/* Mobile Filter Sheet */}
-          <div className="lg:hidden flex items-center gap-2">
+          {/* Narrow Container Filter Sheet */}
+          <div className="@4xl/main:hidden flex items-center justify-end gap-2">
             {hasActiveFilters && (
               <Button
                 variant="ghost"
@@ -392,8 +407,8 @@ export default function StudentsPage() {
             </Sheet>
           </div>
 
-          {/* Desktop Inline Filters */}
-          <div className="hidden lg:flex items-center gap-2">
+          {/* Wide Container Inline Filters */}
+          <div className="hidden @4xl/main:flex items-center gap-2 shrink-0">
             {filterControls}
             {hasActiveFilters && (
               <Button
@@ -413,7 +428,12 @@ export default function StudentsPage() {
       {isLoading ? (
         viewMode === "table" ? (
           <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs border-border-subtle bg-card">
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+            <div
+              className="flex-1 min-h-0 overflow-y-auto overflow-x-auto focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary"
+              tabIndex={0}
+              role="region"
+              aria-label="Students loading table"
+            >
               <Table>
                 <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
                   <TableRow>
@@ -469,7 +489,7 @@ export default function StudentsPage() {
         ) : (
           <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
             <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 @md/main:grid-cols-2 @2xl/main:grid-cols-3 @4xl/main:grid-cols-4 gap-3">
                 {Array.from({ length: 8 }).map((_, i) => (
                   <Card key={i} className="border-border-subtle bg-card p-3.5 space-y-3">
                     <div className="flex items-start gap-2.5">
@@ -528,7 +548,12 @@ export default function StudentsPage() {
       ) : viewMode === "table" ? (
         /* ================= TABLE VIEW ================= */
         <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs border-border-subtle bg-card">
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+          <div
+            className="flex-1 min-h-0 overflow-y-auto overflow-x-auto focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary"
+            tabIndex={0}
+            role="region"
+            aria-label="Students table"
+          >
             <Table>
               <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
                 <TableRow>
@@ -574,7 +599,7 @@ export default function StudentsPage() {
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
-                          <p className="font-bold text-xs sm:text-sm text-foreground truncate group-hover:text-primary transition-colors">
+                          <p className="font-bold text-xs @2xl/main:text-sm text-foreground truncate group-hover:text-primary transition-colors">
                             {student.name}
                           </p>
                           <p className="text-[10px] text-muted-foreground">
@@ -747,7 +772,7 @@ export default function StudentsPage() {
         /* ================= GRID VIEW ================= */
         <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-1 @md/main:grid-cols-2 @2xl/main:grid-cols-3 @4xl/main:grid-cols-4 gap-2.5 @2xl/main:gap-3 pb-2">
               {students.map((student) => (
                 <Card
                   key={student._id}
@@ -772,7 +797,7 @@ export default function StudentsPage() {
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs sm:text-sm font-bold truncate group-hover:text-primary transition-colors">
+                        <p className="text-xs @2xl/main:text-sm font-bold truncate group-hover:text-primary transition-colors">
                           {student.name}
                         </p>
                         <div className="flex items-center gap-1.5 mt-0.5">
@@ -872,7 +897,7 @@ export default function StudentsPage() {
                     </div>
                   </CardHeader>
 
-                  <CardContent className="p-3 pt-0 text-[11px] text-muted-foreground space-y-1 border-t border-border-subtle/50 pt-2">
+                  <CardContent className="p-3 text-[11px] text-muted-foreground space-y-1 border-t border-border-subtle/50 pt-2">
                     <div className="flex justify-between items-center text-[10px]">
                       <span>Father:</span>
                       <span className="font-medium text-foreground truncate max-w-[120px]">

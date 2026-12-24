@@ -165,7 +165,7 @@ export default function AttendancePage() {
   }, [currentStudents, dailyRecords]);
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @md/main:gap-2.5">
       {/* Page Header with Mode Switcher */}
       <PageHeader
         title="Attendance Register"
@@ -195,60 +195,60 @@ export default function AttendancePage() {
         </div>
       </PageHeader>
 
-      {/* Top Metrics Cards - Hidden on Mobile */}
-      <div className="hidden sm:grid lg:grid-cols-4 gap-1.5 sm:gap-2 shrink-0">
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+      {/* Top Metrics Cards - Hidden on narrow containers */}
+      <div className="hidden @md/main:grid grid-cols-2 @4xl/main:grid-cols-4 gap-2 shrink-0">
+        <Card className="p-2 @md/main:p-2.5 bg-card border-border-subtle shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+            <span className="text-[10px] @md/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Total Students
             </span>
-            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-primary-subtle flex items-center justify-center text-primary shrink-0">
-              <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <div className="w-5 h-5 @md/main:w-6 @md/main:h-6 rounded-md bg-primary-subtle flex items-center justify-center text-primary shrink-0">
+              <Users className="w-3 h-3 @md/main:w-3.5 @md/main:h-3.5" />
             </div>
           </div>
-          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+          <div className="text-sm @md/main:text-base font-bold text-foreground mt-0.5">
             {isClassesLoading ? <Skeleton className="h-5 w-10 my-0.5" /> : currentStudents.length}
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+        <Card className="p-2 @md/main:p-2.5 bg-card border-border-subtle shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+            <span className="text-[10px] @md/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Present
             </span>
-            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-success-subtle flex items-center justify-center text-success-subtle-foreground shrink-0">
-              <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <div className="w-5 h-5 @md/main:w-6 @md/main:h-6 rounded-md bg-success-subtle flex items-center justify-center text-success-subtle-foreground shrink-0">
+              <Check className="w-3 h-3 @md/main:w-3.5 @md/main:h-3.5" />
             </div>
           </div>
-          <div className="text-sm sm:text-base font-bold text-success mt-0.5">
+          <div className="text-sm @md/main:text-base font-bold text-success mt-0.5">
             {isDailyLoading ? <Skeleton className="h-5 w-10 my-0.5" /> : dailyStats.present}
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+        <Card className="p-2 @md/main:p-2.5 bg-card border-border-subtle shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+            <span className="text-[10px] @md/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Absent
             </span>
-            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-destructive-subtle flex items-center justify-center text-destructive shrink-0">
-              <X className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <div className="w-5 h-5 @md/main:w-6 @md/main:h-6 rounded-md bg-destructive-subtle flex items-center justify-center text-destructive shrink-0">
+              <X className="w-3 h-3 @md/main:w-3.5 @md/main:h-3.5" />
             </div>
           </div>
-          <div className="text-sm sm:text-base font-bold text-destructive mt-0.5">
+          <div className="text-sm @md/main:text-base font-bold text-destructive mt-0.5">
             {isDailyLoading ? <Skeleton className="h-5 w-10 my-0.5" /> : dailyStats.absent}
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
+        <Card className="p-2 @md/main:p-2.5 bg-card border-border-subtle shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+            <span className="text-[10px] @md/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Leave
             </span>
-            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-warning-subtle flex items-center justify-center text-warning shrink-0">
-              <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <div className="w-5 h-5 @md/main:w-6 @md/main:h-6 rounded-md bg-warning-subtle flex items-center justify-center text-warning shrink-0">
+              <Clock className="w-3 h-3 @md/main:w-3.5 @md/main:h-3.5" />
             </div>
           </div>
-          <div className="text-sm sm:text-base font-bold text-warning mt-0.5">
+          <div className="text-sm @md/main:text-base font-bold text-warning mt-0.5">
             {isDailyLoading ? <Skeleton className="h-5 w-10 my-0.5" /> : dailyStats.leave}
           </div>
         </Card>
@@ -257,13 +257,13 @@ export default function AttendancePage() {
       {/* Main Container Card */}
       <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs border-border-subtle bg-card">
         {/* Controls Toolbar Header */}
-        <CardHeader className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-subtle p-3 sm:p-4">
-          <div>
-            <CardTitle className="text-sm sm:text-base font-semibold text-foreground flex items-center justify-between">
-              <span>{activeClassObj ? activeClassObj.name : "Select Class"} <span className="text-xs text-red-500 ml-2 hidden sm:inline">(Debug: {viewMode === "daily" ? dailyRecords.length : monthlyRecords.length})</span></span>
+        <CardHeader className="shrink-0 flex flex-col @2xl/main:flex-row @2xl/main:items-center justify-between gap-3 border-b border-border-subtle p-3 @2xl/main:p-4">
+          <div className="min-w-0">
+            <CardTitle className="text-sm @2xl/main:text-base font-semibold text-foreground flex items-center justify-between gap-2">
+              <span className="truncate">{activeClassObj ? activeClassObj.name : "Select Class"} <span className="text-xs text-red-500 ml-2 hidden @2xl/main:inline">(Debug: {viewMode === "daily" ? dailyRecords.length : monthlyRecords.length})</span></span>
               
-              {/* Mobile Filter Sheet Trigger */}
-              <div className="sm:hidden">
+              {/* Compact Filter Sheet Trigger */}
+              <div className="@2xl/main:hidden shrink-0">
                 <Sheet>
                   <SheetTrigger asChild>
                     <Button variant="outline" size="sm" className="h-8 px-2 text-xs">
@@ -402,7 +402,7 @@ export default function AttendancePage() {
           </div>
 
           {/* Desktop Inline Filters */}
-          <div className="hidden sm:flex items-center gap-2">
+          <div className="hidden @2xl/main:flex flex-wrap items-center gap-2">
             {/* View Switcher Button */}
             <div className="flex items-center p-0.5 bg-surface border border-border-subtle rounded-lg shrink-0">
               <Button
@@ -432,7 +432,7 @@ export default function AttendancePage() {
               <Skeleton className="h-8 w-36 rounded-md" />
             ) : (
               <Select value={activeClassId} onValueChange={(val) => updateUrl({ classId: val })}>
-                <SelectTrigger className="w-full sm:w-44 h-8 text-xs bg-card">
+                <SelectTrigger className="w-full @2xl/main:w-44 h-8 text-xs bg-card">
                   <SelectValue placeholder="Select Class" />
                 </SelectTrigger>
                 <SelectContent>
@@ -447,7 +447,7 @@ export default function AttendancePage() {
 
             {/* Date / Month Picker Controls */}
             {viewMode === "daily" ? (
-              <div className="flex items-center gap-1 w-full sm:w-auto">
+              <div className="flex items-center gap-1 w-full @2xl/main:w-auto">
                 <Button
                   type="button"
                   variant="outline"
@@ -487,13 +487,13 @@ export default function AttendancePage() {
                   variant="outline"
                   size="sm"
                   onClick={handleToday}
-                  className="h-8 text-xs px-2 shrink-0 hidden md:inline-flex"
+                  className="h-8 text-xs px-2 shrink-0 hidden @4xl/main:inline-flex"
                 >
                   Today
                 </Button>
               </div>
             ) : (
-              <div className="flex items-center gap-1 w-full sm:w-auto">
+              <div className="flex items-center gap-1 w-full @2xl/main:w-auto">
                 <Button
                   type="button"
                   variant="outline"

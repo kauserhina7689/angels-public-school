@@ -22,28 +22,28 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "shrink-0 pb-3 border-b border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4",
+        "shrink-0 pb-3 border-b border-border-subtle flex flex-col @2xl/main:flex-row @2xl/main:items-center justify-between gap-2.5 @2xl/main:gap-4",
         className
       )}
       {...props}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-start @2xl/main:items-center gap-2.5 min-w-0">
         {showSidebarTrigger && (
           <SidebarTrigger className="-ml-1 h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground hover:bg-surface flex" />
         )}
-        <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground truncate">
+        <div className="min-w-0 space-y-0.5">
+          <h1 className="text-lg @2xl/main:text-xl font-bold tracking-tight text-foreground leading-snug break-words">
             {title}
           </h1>
           {description && (
-            <p className="text-[11px] sm:text-xs text-muted-foreground truncate">
+            <p className="text-[11px] @2xl/main:text-xs text-muted-foreground leading-relaxed">
               {description}
             </p>
           )}
         </div>
       </div>
       {children && (
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
+        <div className="flex items-center gap-2 flex-wrap @2xl/main:justify-end min-w-0 shrink-0">
           {children}
         </div>
       )}

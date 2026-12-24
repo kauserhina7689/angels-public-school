@@ -43,13 +43,13 @@ export default function NotificationsPage() {
         description="Official notifications and updates from school administration"
       />
 
-      <div className="space-y-6">
+      <div className="space-y-4 @2xl/main:space-y-6">
         {dailyNotifications.map(({ date, notifications }) => (
           <Card key={date}>
             <CardHeader className="border-b border-border-subtle pb-3">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-primary" />
-                <CardTitle className="text-base font-semibold text-foreground">
+              <div className="flex items-start @md/main:items-center gap-2 min-w-0">
+                <Calendar className="w-4 h-4 text-primary shrink-0 mt-0.5 @md/main:mt-0" />
+                <CardTitle className="text-sm @md/main:text-base font-semibold text-foreground leading-snug">
                   {new Date(date).toLocaleDateString("en-US", {
                     weekday: "long",
                     year: "numeric",
@@ -68,12 +68,12 @@ export default function NotificationsPage() {
               {notifications.map((note, index) => (
                 <div
                   key={index}
-                  className="flex items-start gap-3 bg-surface p-4 rounded-xl border border-border-subtle"
+                  className="flex items-start gap-3 bg-surface p-3.5 @2xl/main:p-4 rounded-xl border border-border-subtle"
                 >
                   <div className="w-9 h-9 bg-warning-subtle rounded-lg flex items-center justify-center border border-warning-border shrink-0 mt-0.5">
                     <Bell className="w-4 h-4 text-warning-subtle-foreground" />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <h3 className="font-semibold text-sm text-foreground">{note.title}</h3>
                     <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                       {note.description}

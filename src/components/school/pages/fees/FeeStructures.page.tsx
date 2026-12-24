@@ -26,7 +26,7 @@ export default function FeeStructuresPage() {
   };
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @2xl/main:gap-2.5">
       <PageHeader
         title="Fee Structure Plans"
         description="Configure annual tuition, admission, exam and recurring fee schedules mapped to classes"
@@ -44,7 +44,7 @@ export default function FeeStructuresPage() {
       {/* Main Structures Grid */}
       <div className="flex-1 min-h-0 overflow-y-auto">
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 @2xl/main:grid-cols-2 @6xl/main:grid-cols-3 gap-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <Card key={i} className="p-4 space-y-3 bg-card">
                 <Skeleton className="h-5 w-40" />
@@ -54,7 +54,7 @@ export default function FeeStructuresPage() {
             ))}
           </div>
         ) : structures.length === 0 ? (
-          <Card className="flex flex-col items-center justify-center p-12 text-center bg-card border-dashed">
+          <Card className="flex flex-col items-center justify-center p-8 @2xl/main:p-12 text-center bg-card border-dashed">
             <Layers className="w-12 h-12 text-muted-foreground/40 mb-3" />
             <h3 className="font-semibold text-sm text-foreground">No Fee Structures Created</h3>
             <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-4">
@@ -70,7 +70,7 @@ export default function FeeStructuresPage() {
             </Button>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pb-3">
+          <div className="grid grid-cols-1 @2xl/main:grid-cols-2 @6xl/main:grid-cols-3 gap-3 pb-3">
             {structures.map((st: FeeStructure) => {
               const assignedClasses = st.class_ids || [];
 
@@ -79,17 +79,17 @@ export default function FeeStructuresPage() {
                   key={st._id}
                   className="border-border-subtle bg-card hover:border-border hover:shadow-xs transition-all flex flex-col justify-between overflow-hidden"
                 >
-                  <div className="p-4 space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="font-bold text-sm text-foreground">{st.name}</h3>
+                  <div className="p-3.5 @2xl/main:p-4 space-y-3">
+                    <div className="flex flex-col @md/main:flex-row @md/main:items-start @md/main:justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-sm text-foreground break-words">{st.name}</h3>
                         <p className="text-[11px] text-muted-foreground mt-0.5">
                           {assignedClasses.length} assigned class{assignedClasses.length === 1 ? "" : "es"}
                         </p>
                       </div>
-                      <div className="text-right">
+                      <div className="@md/main:text-right shrink-0">
                         <span className="text-[10px] text-muted-foreground block">Annual Total</span>
-                        <span className="font-mono text-sm font-bold text-primary">
+                        <span className="font-mono tabular-nums text-sm font-bold text-primary">
                           ₹{st.totalAnnualAmount?.toLocaleString("en-IN")}
                         </span>
                       </div>
@@ -114,19 +114,19 @@ export default function FeeStructuresPage() {
 
                     {/* Heads Breakdown Table */}
                     <div className="border border-border-subtle rounded-lg overflow-hidden bg-surface/50">
-                      <div className="p-2 bg-surface border-b border-border-subtle flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
+                      <div className="p-2 bg-surface border-b border-border-subtle flex items-center justify-between gap-2 text-[11px] font-semibold text-muted-foreground">
                         <span>Fee Head</span>
-                        <span>Amount / Freq</span>
+                        <span className="shrink-0">Amount / Freq</span>
                       </div>
                       <div className="divide-y divide-border-subtle/50 text-xs">
                         {st.fee_heads.map((head, idx) => (
                           <div
                             key={idx}
-                            className="p-2 flex items-center justify-between text-muted-foreground hover:text-foreground"
+                            className="p-2 flex items-center justify-between gap-2 text-muted-foreground hover:text-foreground"
                           >
-                            <span className="font-medium">{head.name}</span>
-                            <span className="font-mono font-medium text-foreground text-[11px]">
-                              ₹{head.amount} ({head.frequency.replace("_", " ")})
+                            <span className="font-medium min-w-0 truncate">{head.name}</span>
+                            <span className="font-mono tabular-nums font-medium text-foreground text-[11px] shrink-0">
+                              ₹{head.amount.toLocaleString("en-IN")} ({head.frequency.replace("_", " ")})
                             </span>
                           </div>
                         ))}

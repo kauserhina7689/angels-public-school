@@ -32,18 +32,53 @@ import {
   FeeTransactionItem,
 } from "@/features/fees";
 import { useModal } from "@/stores/modal.store";
+import { useUrlFilters } from "@/hooks/use-url-filters";
+
+const FEE_TX_FILTER_DEFAULTS = {
+  search: "",
+  classId: "",
+  paymentMode: "",
+  status: "",
+  startDate: "",
+  endDate: "",
+  page: "1",
+};
 
 export default function FeeTransactionsPage() {
   const { openModal } = useModal();
   const { data: classes = [] } = useClasses();
+  const { filters, setFilters } = useUrlFilters(FEE_TX_FILTER_DEFAULTS);
 
-  const [search, setSearch] = useState("");
-  const [classId, setClassId] = useState("");
-  const [paymentMode, setPaymentMode] = useState("");
-  const [status, setStatus] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(filters.search);
+  const classId = filters.classId;
+  const paymentMode = filters.paymentMode;
+  const status = filters.status;
+  const startDate = filters.startDate;
+  const endDate = filters.endDate;
+  const page = Math.max(1, parseInt(filters.page, 10) || 1);
+
+  const setClassId = (val: string) => setFilters({ classId: val, page: "1" });
+  const setPaymentMode = (val: string) => setFilters({ paymentMode: val, page: "1" });
+  const setStatus = (val: string) => setFilters({ status: val, page: "1" });
+  const setStartDate = (val: string) => setFilters({ startDate: val, page: "1" });
+  const setEndDate = (val: string) => setFilters({ endDate: val, page: "1" });
+  const setPage = (val: number | ((prev: number) => number)) => {
+    const next = typeof val === "function" ? val(page) : val;
+    setFilters({ page: String(Math.max(1, next)) });
+  };
+
+  React.useEffect(() => {
+    setSearch(filters.search);
+  }, [filters.search]);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      if (search !== filters.search) {
+        setFilters({ search, page: "1" });
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, filters.search, setFilters]);
 
   const { data, isLoading } = useFeeTransactions({
     classId: classId || undefined,
@@ -51,7 +86,7 @@ export default function FeeTransactionsPage() {
     status: status || undefined,
     startDate: startDate || undefined,
     endDate: endDate || undefined,
-    search: search || undefined,
+    search: filters.search || undefined,
     page,
     limit: 20,
   });
@@ -61,38 +96,54 @@ export default function FeeTransactionsPage() {
   const totalPages = data?.totalPages || 1;
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @2xl/main:gap-2.5">
       <PageHeader
         title="Transactions Ledger"
         description="Audit log of all issued receipts, collection modes, staff attributions, and voided payments"
       />
 
-      {/* Top Ledger Ribbon - Hidden on Mobile */}
-      <div className="hidden sm:grid sm:grid-cols-2 gap-2 shrink-0">
-        <Card className="p-2.5 bg-card border-border-subtle flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-primary-subtle text-primary">
+      {/* Top Ledger Summary */}
+      <div className="grid grid-cols-1 @md/main:grid-cols-2 gap-1.5 @2xl/main:gap-2 shrink-0">
+        <Card className="p-2 @2xl/main:p-2.5 bg-card border-border-subtle shadow-2xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="p-1.5 rounded-lg bg-primary-subtle text-primary shrink-0">
               <FileSpreadsheet className="w-4 h-4" />
             </div>
-            <div>
-              <span className="text-[10px] text-muted-foreground block font-medium">
+            <div className="min-w-0">
+              <span className="text-[10px] @2xl/main:text-xs text-muted-foreground block font-medium truncate">
                 Total Valid Collections
               </span>
-              <span className="text-base font-bold font-mono text-foreground">
+              <span className="text-sm @2xl/main:text-base font-bold font-mono tabular-nums text-foreground">
                 ₹{totalCollected.toLocaleString("en-IN")}
               </span>
             </div>
           </div>
-          <span className="text-xs text-muted-foreground">
-            {data?.total || 0} total receipts
+        </Card>
+
+        <Card className="p-2 @2xl/main:p-2.5 bg-card border-border-subtle shadow-2xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+              <Receipt className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[10px] @2xl/main:text-xs text-muted-foreground block font-medium truncate">
+                Total Receipts
+              </span>
+              <span className="text-sm @2xl/main:text-base font-bold font-mono tabular-nums text-foreground">
+                {data?.total || 0}
+              </span>
+            </div>
+          </div>
+          <span className="text-[11px] text-muted-foreground shrink-0 tabular-nums">
+            Page {page} / {totalPages}
           </span>
         </Card>
       </div>
 
       {/* Filter and Date Bar */}
-      <div className="p-2 sm:p-2.5 bg-surface rounded-xl border border-border-subtle shrink-0 flex flex-col md:flex-row md:items-center gap-2">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
-          <div className="relative flex-1 min-w-0">
+      <div className="p-2 @2xl/main:p-2.5 bg-surface rounded-xl border border-border-subtle shrink-0 flex flex-col @2xl/main:flex-row @2xl/main:items-center gap-2">
+        <div className="flex flex-col @2xl/main:flex-row items-stretch @2xl/main:items-center gap-2 flex-1 min-w-0 flex-wrap">
+          <div className="relative flex-1 min-w-0 @2xl/main:min-w-[180px]">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Search receipt #, student..."
@@ -105,12 +156,12 @@ export default function FeeTransactionsPage() {
             />
           </div>
 
-          {/* Mobile Filter Sheet */}
-          <div className="sm:hidden flex items-center justify-end">
+          {/* Narrow Container Filter Sheet */}
+          <div className="@2xl/main:hidden flex items-center justify-end">
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 px-2 text-xs">
-                  <Filter className="w-3.5 h-3.5 mr-1" />
+                <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs w-full @md/main:w-auto">
+                  <Filter className="w-3.5 h-3.5 mr-1.5" />
                   Filters
                 </Button>
               </SheetTrigger>
@@ -173,7 +224,7 @@ export default function FeeTransactionsPage() {
                     </select>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 @md/main:grid-cols-2 gap-2">
                     <div className="flex flex-col gap-1">
                       <label className="text-xs font-medium text-muted-foreground">From</label>
                       <Input
@@ -204,8 +255,8 @@ export default function FeeTransactionsPage() {
             </Sheet>
           </div>
 
-          {/* Desktop Inline Filters */}
-          <div className="hidden sm:flex items-center gap-2 flex-wrap md:flex-nowrap">
+          {/* Inline Filters */}
+          <div className="hidden @2xl/main:flex items-center gap-2 flex-wrap">
             <select
               value={classId}
               onChange={(e) => {
@@ -258,8 +309,8 @@ export default function FeeTransactionsPage() {
                 setStartDate(e.target.value);
                 setPage(1);
               }}
-              className="h-8 w-[110px] shrink-0 bg-card text-xs font-mono"
-              placeholder="From Date"
+              className="h-8 w-full @2xl/main:w-[132px] shrink-0 bg-card text-xs font-mono"
+              aria-label="From date"
             />
 
             <Input
@@ -269,16 +320,138 @@ export default function FeeTransactionsPage() {
                 setEndDate(e.target.value);
                 setPage(1);
               }}
-              className="h-8 w-[110px] shrink-0 bg-card text-xs font-mono"
-              placeholder="To Date"
+              className="h-8 w-full @2xl/main:w-[132px] shrink-0 bg-card text-xs font-mono"
+              aria-label="To date"
             />
           </div>
         </div>
       </div>
 
-      {/* Transactions Table */}
+      {/* Transactions Content */}
       <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs border-border-subtle bg-card">
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+        {/* Stacked Cards (< @4xl/main) */}
+        <div className="@4xl/main:hidden flex-1 min-h-0 overflow-y-auto divide-y divide-border-subtle">
+          {isLoading ? (
+            Array.from({ length: 5 }).map((_, idx) => (
+              <div key={idx} className="p-3 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-5 w-16" />
+                </div>
+                <Skeleton className="h-4 w-40" />
+                <div className="flex items-center justify-between gap-2">
+                  <Skeleton className="h-3.5 w-24" />
+                  <Skeleton className="h-4 w-16" />
+                </div>
+              </div>
+            ))
+          ) : transactions.length === 0 ? (
+            <div className="text-center py-12 px-4 text-muted-foreground">
+              <Receipt className="w-8 h-8 mx-auto mb-2 text-muted-foreground/50" />
+              <p className="font-semibold text-foreground text-sm">No transactions found</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Try clearing filters or recording a new fee collection.
+              </p>
+            </div>
+          ) : (
+            transactions.map((tx: FeeTransactionItem) => (
+              <div key={tx._id} className="p-3 space-y-2 hover:bg-surface/40 transition-colors">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-xs font-bold text-foreground truncate">
+                      {tx.receiptNo}
+                    </p>
+                    <p className="text-xs font-semibold text-foreground truncate mt-0.5">
+                      {tx.studentName}
+                      {tx.rollnumber ? (
+                        <span className="text-[11px] font-normal text-muted-foreground">
+                          {" "}• Roll: {tx.rollnumber}
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {tx.className} • By {tx.collectedByName}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0 space-y-1">
+                    <p className="font-mono tabular-nums text-sm font-bold text-foreground">
+                      ₹{tx.amountPaid.toLocaleString("en-IN")}
+                    </p>
+                    {tx.status === "completed" ? (
+                      <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-none text-[10px]">
+                        Completed
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-destructive/10 text-destructive border-none text-[10px]" title={tx.voidReason}>
+                        Void
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <Badge variant="outline" className="text-[10px] uppercase font-mono">
+                      {tx.paymentMode}
+                    </Badge>
+                    <span className="font-mono">{tx.paymentDate}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2 text-xs gap-1"
+                      onClick={() =>
+                        openModal("fee.receipt", {
+                          receiptNo: tx.receiptNo,
+                          studentName: tx.studentName,
+                          rollnumber: tx.rollnumber,
+                          className: tx.className,
+                          amountPaid: tx.amountPaid,
+                          paymentDate: tx.paymentDate,
+                          paymentMode: tx.paymentMode,
+                          transactionRef: tx.transactionRef,
+                          allocatedBreakdown: tx.allocatedBreakdown,
+                          collectedByName: tx.collectedByName,
+                          remarks: tx.remarks,
+                          status: tx.status,
+                        })
+                      }
+                    >
+                      <Printer className="w-3 h-3" />
+                      Receipt
+                    </Button>
+                    {tx.status === "completed" && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs text-destructive hover:text-destructive gap-1"
+                        onClick={() =>
+                          openModal("fee.void", {
+                            paymentId: tx._id,
+                            receiptNo: tx.receiptNo,
+                            amountPaid: tx.amountPaid,
+                          })
+                        }
+                      >
+                        <Ban className="w-3 h-3" />
+                        Void
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Data Table (>= @4xl/main) */}
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Fee transactions ledger"
+          className="hidden @4xl/main:block flex-1 min-h-0 overflow-y-auto overflow-x-auto"
+        >
           <Table>
             <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
               <TableRow>
@@ -347,7 +520,7 @@ export default function FeeTransactionsPage() {
                         {tx.paymentMode}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs font-bold text-foreground">
+                    <TableCell className="text-right font-mono tabular-nums text-xs font-bold text-foreground">
                       ₹{tx.amountPaid.toLocaleString("en-IN")}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
@@ -355,7 +528,7 @@ export default function FeeTransactionsPage() {
                     </TableCell>
                     <TableCell className="text-center">
                       {tx.status === "completed" ? (
-                        <Badge className="bg-emerald-500/10 text-emerald-600 border-none text-[10px]">
+                        <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-none text-[10px]">
                           Completed
                         </Badge>
                       ) : (
@@ -418,8 +591,8 @@ export default function FeeTransactionsPage() {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="p-2.5 border-t border-border-subtle bg-surface/50 flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">
+          <div className="p-2.5 border-t border-border-subtle bg-surface/50 flex items-center justify-between text-xs shrink-0">
+            <span className="text-muted-foreground tabular-nums">
               Page {page} of {totalPages}
             </span>
             <div className="flex items-center gap-1">

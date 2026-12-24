@@ -32,12 +32,12 @@ export default function AssignmentsPage() {
   }, [assignments, currentPage, pageSize]);
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @md/main:gap-2.5">
       <PageHeader
         title="Send Assignments"
         description="Post assignments to a selected class with title, description, and optional file attachments"
       >
-        <Button size="sm" className="h-8 text-xs w-full sm:w-auto" onClick={() => openModal("assignment.create", {})}>
+        <Button size="sm" className="h-8 text-xs w-full @md/main:w-auto" onClick={() => openModal("assignment.create", {})}>
           <Plus className="w-3.5 h-3.5 mr-1.5" />
           Send Assignment
         </Button>
@@ -77,14 +77,14 @@ export default function AssignmentsPage() {
           <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-3">
             {paginatedAssignments.map((group) => (
               <Card key={group._id} className="border-border-subtle bg-card">
-                <CardHeader className="p-3.5 pb-2 sm:p-4 sm:pb-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="text-sm sm:text-base font-semibold text-foreground">
+                <CardHeader className="p-3.5 pb-2 @2xl/main:p-4 @2xl/main:pb-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <CardTitle className="text-sm @2xl/main:text-base font-semibold text-foreground">
                         {group.class_name}
                       </CardTitle>
                       <CardDescription className="flex items-center gap-1.5 mt-0.5 text-[11px] text-muted-foreground">
-                        <Calendar className="w-3 h-3" />
+                        <Calendar className="w-3 h-3 shrink-0" />
                         Posted{" "}
                         {formatDistanceToNow(new Date(group.date), {
                           addSuffix: true,
@@ -94,7 +94,7 @@ export default function AssignmentsPage() {
                     <Button
                       variant="soft-destructive"
                       size="sm"
-                      className="h-7 text-xs"
+                      className="h-7 text-xs shrink-0"
                       onClick={() => openModal("assignment.delete", { _id: group._id })}
                     >
                       Delete
@@ -102,16 +102,16 @@ export default function AssignmentsPage() {
                   </div>
                 </CardHeader>
 
-                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 space-y-3">
+                <CardContent className="p-3.5 pt-0 @2xl/main:p-4 @2xl/main:pt-0 space-y-3">
                   {group.assignments.map((assignment, i) => (
                     <div
                       key={i}
                       className="border border-border-subtle rounded-xl p-3 bg-surface flex flex-col gap-2"
                     >
                       <div className="flex items-start justify-between">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="text-xs sm:text-sm font-semibold text-foreground">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-xs @2xl/main:text-sm font-semibold text-foreground">
                               {assignment.title}
                             </h3>
                             <Badge variant="secondary" className="text-[10px] px-1.5 py-0">

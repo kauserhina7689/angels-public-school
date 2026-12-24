@@ -34,21 +34,50 @@ import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from "@/co
 import { useClasses } from "@/features/class";
 import { useFeeDues, StudentFeeDuesItem } from "@/features/fees";
 import { useModal } from "@/stores/modal.store";
+import { useUrlFilters } from "@/hooks/use-url-filters";
+
+const FEE_DUES_FILTER_DEFAULTS = {
+  search: "",
+  classId: "",
+  status: "all",
+  page: "1",
+};
 
 export default function FeeDuesPage() {
   const router = useRouter();
   const { openModal } = useModal();
   const { data: classes = [] } = useClasses();
+  const { filters, setFilters } = useUrlFilters(FEE_DUES_FILTER_DEFAULTS);
 
-  const [search, setSearch] = useState("");
-  const [classId, setClassId] = useState<string>("");
-  const [status, setStatus] = useState<string>("all");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(filters.search);
+  const classId = filters.classId;
+  const status = filters.status || "all";
+  const page = Math.max(1, parseInt(filters.page, 10) || 1);
+
+  const setClassId = (val: string) => setFilters({ classId: val, page: "1" });
+  const setStatus = (val: string) => setFilters({ status: val, page: "1" });
+  const setPage = (val: number | ((prev: number) => number)) => {
+    const next = typeof val === "function" ? val(page) : val;
+    setFilters({ page: String(Math.max(1, next)) });
+  };
+
+  React.useEffect(() => {
+    setSearch(filters.search);
+  }, [filters.search]);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      if (search !== filters.search) {
+        setFilters({ search, page: "1" });
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, filters.search, setFilters]);
 
   const { data, isLoading } = useFeeDues({
     classId: classId || undefined,
     status: status === "all" ? undefined : status,
-    search: search || undefined,
+    search: filters.search || undefined,
     page,
     limit: 20,
   });
@@ -101,7 +130,7 @@ export default function FeeDuesPage() {
   };
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @2xl/main:gap-2.5">
       <PageHeader
         title="Fee Dues & Collections Register"
         description="Comprehensive financial accounts, student fee balances, and installment statuses"
@@ -127,19 +156,19 @@ export default function FeeDuesPage() {
         </div>
       </PageHeader>
 
-      {/* Top Financial Metrics - Hidden on Mobile */}
-      <div className="hidden sm:grid lg:grid-cols-4 gap-1.5 sm:gap-2 shrink-0">
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+      {/* Top Financial Metrics */}
+      <div className="grid grid-cols-1 @md/main:grid-cols-2 @4xl/main:grid-cols-4 gap-1.5 @2xl/main:gap-2 shrink-0">
+        <Card className="p-2 @2xl/main:p-2.5 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <div className="p-1.5 rounded-lg bg-primary-subtle text-primary shrink-0">
                 <FileSpreadsheet className="w-3.5 h-3.5" />
               </div>
-              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground truncate">
+              <p className="text-[11px] @2xl/main:text-xs font-medium text-muted-foreground truncate">
                 Total Expected
               </p>
             </div>
-            <div className="text-sm sm:text-base font-bold font-mono text-foreground">
+            <div className="text-sm @2xl/main:text-base font-bold font-mono tabular-nums text-foreground shrink-0">
               {isLoading ? (
                 <Skeleton className="h-5 w-16" />
               ) : (
@@ -149,17 +178,17 @@ export default function FeeDuesPage() {
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+        <Card className="p-2 @2xl/main:p-2.5 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
                 <CheckCircle2 className="w-3.5 h-3.5" />
               </div>
-              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground truncate">
+              <p className="text-[11px] @2xl/main:text-xs font-medium text-muted-foreground truncate">
                 Total Collected
               </p>
             </div>
-            <div className="text-sm sm:text-base font-bold font-mono text-emerald-600 dark:text-emerald-400">
+            <div className="text-sm @2xl/main:text-base font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0">
               {isLoading ? (
                 <Skeleton className="h-5 w-16" />
               ) : (
@@ -169,17 +198,17 @@ export default function FeeDuesPage() {
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+        <Card className="p-2 @2xl/main:p-2.5 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
                 <Clock className="w-3.5 h-3.5" />
               </div>
-              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground truncate">
+              <p className="text-[11px] @2xl/main:text-xs font-medium text-muted-foreground truncate">
                 Net Outstanding Due
               </p>
             </div>
-            <div className="text-sm sm:text-base font-bold font-mono text-amber-600 dark:text-amber-400">
+            <div className="text-sm @2xl/main:text-base font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400 shrink-0">
               {isLoading ? (
                 <Skeleton className="h-5 w-16" />
               ) : (
@@ -189,17 +218,17 @@ export default function FeeDuesPage() {
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+        <Card className="p-2 @2xl/main:p-2.5 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <div className="p-1.5 rounded-lg bg-destructive/10 text-destructive shrink-0">
                 <AlertCircle className="w-3.5 h-3.5" />
               </div>
-              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground truncate">
+              <p className="text-[11px] @2xl/main:text-xs font-medium text-muted-foreground truncate">
                 Currently Overdue
               </p>
             </div>
-            <div className="text-sm sm:text-base font-bold font-mono text-destructive">
+            <div className="text-sm @2xl/main:text-base font-bold font-mono tabular-nums text-destructive shrink-0">
               {isLoading ? (
                 <Skeleton className="h-5 w-16" />
               ) : (
@@ -211,9 +240,9 @@ export default function FeeDuesPage() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-surface p-2 sm:p-2.5 rounded-xl border border-border-subtle shrink-0">
-        <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <div className="relative flex-1 min-w-0 max-w-sm">
+      <div className="flex flex-col @2xl/main:flex-row @2xl/main:items-center justify-between gap-2 bg-surface p-2 @2xl/main:p-2.5 rounded-xl border border-border-subtle shrink-0">
+        <div className="flex flex-1 flex-col @2xl/main:flex-row items-stretch @2xl/main:items-center gap-2 min-w-0">
+          <div className="relative flex-1 min-w-0 @2xl/main:max-w-sm">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Search student name or roll..."
@@ -226,12 +255,12 @@ export default function FeeDuesPage() {
             />
           </div>
 
-          {/* Mobile Filter Sheet */}
-          <div className="sm:hidden flex items-center justify-end">
+          {/* Narrow Container Filter Sheet */}
+          <div className="@2xl/main:hidden flex items-center justify-end">
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 px-2 text-xs">
-                  <Filter className="w-3.5 h-3.5 mr-1" />
+                <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs w-full @md/main:w-auto">
+                  <Filter className="w-3.5 h-3.5 mr-1.5" />
                   Filters
                 </Button>
               </SheetTrigger>
@@ -246,7 +275,7 @@ export default function FeeDuesPage() {
                       setClassId(e.target.value);
                       setPage(1);
                     }}
-                    className="h-8 text-xs bg-card border border-border-subtle rounded-lg px-2.5 text-foreground focus:ring-1 focus:ring-primary w-full"
+                    className="h-9 text-xs bg-card border border-border-subtle rounded-lg px-2.5 text-foreground focus:ring-1 focus:ring-primary w-full"
                   >
                     <option value="">All Classes</option>
                     {classes.map((c) => (
@@ -262,7 +291,7 @@ export default function FeeDuesPage() {
                       setStatus(e.target.value);
                       setPage(1);
                     }}
-                    className="h-8 text-xs bg-card border border-border-subtle rounded-lg px-2.5 text-foreground focus:ring-1 focus:ring-primary w-full"
+                    className="h-9 text-xs bg-card border border-border-subtle rounded-lg px-2.5 text-foreground focus:ring-1 focus:ring-primary w-full"
                   >
                     <option value="all">All Payment Statuses</option>
                     <option value="unpaid">Unpaid Only</option>
@@ -274,8 +303,8 @@ export default function FeeDuesPage() {
             </Sheet>
           </div>
 
-          {/* Desktop Inline Filters */}
-          <div className="hidden sm:flex items-center gap-2">
+          {/* Inline Filters */}
+          <div className="hidden @2xl/main:flex items-center gap-2 shrink-0">
             <select
               value={classId}
               onChange={(e) => {
@@ -308,14 +337,132 @@ export default function FeeDuesPage() {
           </div>
         </div>
 
-        <div className="text-xs text-muted-foreground self-end sm:self-auto hidden sm:block">
+        <div className="text-xs text-muted-foreground hidden @4xl/main:block shrink-0 tabular-nums">
           Showing {students.length} students (Page {page} of {totalPages})
         </div>
       </div>
 
-      {/* Main Table */}
+      {/* Main Content */}
       <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs border-border-subtle bg-card">
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+        {/* Stacked Cards (< @4xl/main) */}
+        <div className="@4xl/main:hidden flex-1 min-h-0 overflow-y-auto divide-y divide-border-subtle">
+          {isLoading ? (
+            Array.from({ length: 5 }).map((_, idx) => (
+              <div key={idx} className="p-3 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-4 w-36" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                  <Skeleton className="h-5 w-20" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              </div>
+            ))
+          ) : students.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 px-4 text-center text-muted-foreground">
+              <IndianRupee className="w-8 h-8 mb-2 text-muted-foreground/50" />
+              <p className="font-semibold text-foreground text-sm">No students found</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Try changing your class or status filters.
+              </p>
+            </div>
+          ) : (
+            students.map((student: StudentFeeDuesItem) => (
+              <div key={student.studentId} className="p-3 space-y-2.5 hover:bg-surface/40 transition-colors">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-xs text-foreground truncate">
+                      {student.name}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {student.className} • Roll: {student.rollnumber || "—"} • Reg: #{student.serialNumber}
+                    </p>
+                  </div>
+                  <div className="shrink-0">{getStatusBadge(student.status)}</div>
+                </div>
+
+                <div className="grid grid-cols-2 @md/main:grid-cols-4 gap-2 text-xs bg-surface/50 rounded-lg p-2 border border-border-subtle/60">
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">Annual Fee</span>
+                    <span className="font-mono tabular-nums font-medium text-foreground">
+                      ₹{student.totalFee.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">Paid</span>
+                    <span className="font-mono tabular-nums font-medium text-emerald-600 dark:text-emerald-400">
+                      ₹{student.totalPaid.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">Balance Due</span>
+                    <span
+                      className={`font-mono tabular-nums font-semibold ${
+                        student.dueAmount > 0
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-emerald-600 dark:text-emerald-400"
+                      }`}
+                    >
+                      ₹{student.dueAmount.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">Overdue</span>
+                    <span
+                      className={`font-mono tabular-nums ${
+                        student.currentlyOverdue > 0
+                          ? "font-bold text-destructive"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      ₹{student.currentlyOverdue.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+                    onClick={() =>
+                      openModal("fee.concession", {
+                        studentId: student.studentId,
+                        studentName: student.name,
+                      })
+                    }
+                    title="Apply Concession / Scholarship"
+                  >
+                    <Percent className="w-3.5 h-3.5 mr-1" />
+                    Concession
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="h-7 px-2.5 text-[11px] gap-1 bg-primary text-primary-foreground hover:bg-primary/90"
+                    onClick={() =>
+                      router.push(`/school/fees/collect?studentId=${student.studentId}`)
+                    }
+                  >
+                    <CreditCard className="w-3.5 h-3.5" />
+                    Collect
+                  </Button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Data Table (>= @4xl/main) */}
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Fee dues and student balances"
+          className="hidden @4xl/main:block flex-1 min-h-0 overflow-y-auto overflow-x-auto"
+        >
           <Table>
             <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
               <TableRow>
@@ -373,22 +520,22 @@ export default function FeeDuesPage() {
                         {student.className}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs font-medium text-foreground">
+                    <TableCell className="text-right font-mono tabular-nums text-xs font-medium text-foreground">
                       ₹{student.totalFee.toLocaleString("en-IN")}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                    <TableCell className="text-right font-mono tabular-nums text-xs font-medium text-emerald-600 dark:text-emerald-400">
                       ₹{student.totalPaid.toLocaleString("en-IN")}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs font-semibold text-foreground">
+                    <TableCell className="text-right font-mono tabular-nums text-xs font-semibold text-foreground">
                       {student.dueAmount > 0 ? (
                         <span className="text-amber-600 dark:text-amber-400">
                           ₹{student.dueAmount.toLocaleString("en-IN")}
                         </span>
                       ) : (
-                        <span className="text-emerald-600">₹0</span>
+                        <span className="text-emerald-600 dark:text-emerald-400">₹0</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs font-bold text-destructive">
+                    <TableCell className="text-right font-mono tabular-nums text-xs font-bold text-destructive">
                       {student.currentlyOverdue > 0 ? (
                         `₹${student.currentlyOverdue.toLocaleString("en-IN")}`
                       ) : (
@@ -436,8 +583,8 @@ export default function FeeDuesPage() {
 
         {/* Pagination bar */}
         {totalPages > 1 && (
-          <div className="p-2.5 border-t border-border-subtle bg-surface/50 flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">
+          <div className="p-2.5 border-t border-border-subtle bg-surface/50 flex items-center justify-between text-xs shrink-0">
+            <span className="text-muted-foreground tabular-nums">
               Page {page} of {totalPages}
             </span>
             <div className="flex items-center gap-1">

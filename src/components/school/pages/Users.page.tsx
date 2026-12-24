@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,16 +47,29 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useModal } from "@/stores/modal.store";
 import { useUsers, useUpdateUser, User } from "@/features/users";
+import { useUrlFilters } from "@/hooks/use-url-filters";
 import { format } from "date-fns";
+
+const USER_FILTER_DEFAULTS = {
+  search: "",
+  role: "all",
+  status: "all",
+  view: "grid",
+};
 
 export default function UsersPage() {
   const { data: users = [], isLoading } = useUsers();
   const updateUser = useUpdateUser();
   const { openModal } = useModal();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<string>("all");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
+  const { filters, setFilter } = useUrlFilters(USER_FILTER_DEFAULTS);
+  const searchQuery = filters.search;
+  const roleFilter = filters.role || "all";
+  const statusFilter = filters.status || "all";
+  const viewMode = (filters.view === "table" ? "table" : "grid") as "grid" | "table";
+  const setSearchQuery = (val: string) => setFilter("search", val);
+  const setRoleFilter = (val: string) => setFilter("role", val);
+  const setStatusFilter = (val: string) => setFilter("status", val);
+  const setViewMode = (val: "grid" | "table") => setFilter("view", val);
 
   // Metrics
   const totalStaff = users.length;
@@ -133,14 +146,14 @@ export default function UsersPage() {
   };
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @2xl/main:gap-2.5">
       <PageHeader
         title="Staff Management"
         description="Manage staff accounts, assign roles, and configure system access permissions"
       >
         <Button
           size="sm"
-          className="w-full sm:w-auto h-8 text-xs"
+          className="w-full @2xl/main:w-auto h-8 text-xs"
           onClick={() => openModal("user.upsert", {})}
         >
           <Plus className="w-3.5 h-3.5 mr-1.5" />
@@ -148,67 +161,67 @@ export default function UsersPage() {
         </Button>
       </PageHeader>
 
-      {/* Top Metrics Cards - Hidden on Mobile */}
-      <div className="hidden sm:grid lg:grid-cols-4 gap-1.5 sm:gap-2 shrink-0">
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+      {/* Top Metrics Cards - Hidden on Narrow Containers */}
+      <div className="hidden @md/main:grid @md/main:grid-cols-2 @4xl/main:grid-cols-4 gap-2 @2xl/main:gap-2.5 shrink-0">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <div className="p-1.5 rounded-lg bg-primary-subtle text-primary shrink-0">
                 <Users className="w-3.5 h-3.5" />
               </div>
-              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground truncate">
+              <p className="text-[10px] @2xl/main:text-xs font-medium text-muted-foreground truncate">
                 Total Staff
               </p>
             </div>
-            <div className="text-sm sm:text-base font-bold text-foreground">
+            <div className="text-sm @2xl/main:text-base font-bold text-foreground shrink-0">
               {isLoading ? <Skeleton className="h-5 w-8 my-0.5" /> : totalStaff}
             </div>
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0">
                 <GraduationCap className="w-3.5 h-3.5" />
               </div>
-              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground truncate">
+              <p className="text-[10px] @2xl/main:text-xs font-medium text-muted-foreground truncate">
                 Active Teachers
               </p>
             </div>
-            <div className="text-sm sm:text-base font-bold text-foreground">
+            <div className="text-sm @2xl/main:text-base font-bold text-foreground shrink-0">
               {isLoading ? <Skeleton className="h-5 w-8 my-0.5" /> : totalTeachers}
             </div>
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5" />
               </div>
-              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground truncate">
+              <p className="text-[10px] @2xl/main:text-xs font-medium text-muted-foreground truncate">
                 Administrators
               </p>
             </div>
-            <div className="text-sm sm:text-base font-bold text-foreground">
+            <div className="text-sm @2xl/main:text-base font-bold text-foreground shrink-0">
               {isLoading ? <Skeleton className="h-5 w-8 my-0.5" /> : totalAdmins}
             </div>
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
                 <Calculator className="w-3.5 h-3.5" />
               </div>
-              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground truncate">
+              <p className="text-[10px] @2xl/main:text-xs font-medium text-muted-foreground truncate">
                 Accountants
               </p>
             </div>
-            <div className="text-sm sm:text-base font-bold text-foreground">
+            <div className="text-sm @2xl/main:text-base font-bold text-foreground shrink-0">
               {isLoading ? <Skeleton className="h-5 w-8 my-0.5" /> : totalAccountants}
             </div>
           </div>
@@ -216,9 +229,9 @@ export default function UsersPage() {
       </div>
 
       {/* Filter and View Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-surface p-2 sm:p-2.5 rounded-xl border border-border-subtle shrink-0">
-        <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <div className="relative flex-1 min-w-0 max-w-sm">
+      <div className="flex flex-col @2xl/main:flex-row @2xl/main:items-center justify-between gap-2 bg-surface p-2 @2xl/main:p-2.5 rounded-xl border border-border-subtle shrink-0">
+        <div className="flex flex-1 flex-col @2xl/main:flex-row items-stretch @2xl/main:items-center gap-2 min-w-0">
+          <div className="relative flex-1 min-w-0 @2xl/main:max-w-sm">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Search by name or mobile ID..."
@@ -236,8 +249,8 @@ export default function UsersPage() {
             )}
           </div>
 
-          {/* Mobile Filter Sheet */}
-          <div className="sm:hidden flex items-center justify-end">
+          {/* Narrow Container Filter Sheet */}
+          <div className="@2xl/main:hidden flex items-center justify-end">
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 px-2 text-xs">
@@ -296,8 +309,8 @@ export default function UsersPage() {
             </Sheet>
           </div>
           
-          {/* Desktop Inline Filters */}
-          <div className="hidden sm:flex items-center gap-2">
+          {/* Wide Container Inline Filters */}
+          <div className="hidden @2xl/main:flex items-center gap-2 shrink-0">
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
@@ -312,7 +325,7 @@ export default function UsersPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-8 text-xs bg-card border border-border-subtle rounded-lg px-2.5 text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+              className="h-8 text-xs bg-card border border-border-subtle rounded-lg px-2.5 text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary shrink-0"
             >
               <option value="all">All Status</option>
               <option value="active">Active Only</option>
@@ -321,7 +334,7 @@ export default function UsersPage() {
           </div>
         </div>
 
-        <div className="hidden sm:flex items-center gap-2 self-end sm:self-auto">
+        <div className="hidden @2xl/main:flex items-center gap-2 shrink-0">
           <div className="bg-card border border-border-subtle rounded-lg p-0.5 flex items-center gap-0.5 shadow-2xs">
             <Button
               variant={viewMode === "grid" ? "secondary" : "ghost"}
@@ -350,7 +363,7 @@ export default function UsersPage() {
         viewMode === "grid" ? (
           <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
             <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 @2xl/main:grid-cols-2 @4xl/main:grid-cols-3 gap-3">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <Card key={i} className="border-border-subtle bg-card p-4 space-y-3">
                     <div className="flex items-center gap-2.5">
@@ -371,15 +384,20 @@ export default function UsersPage() {
           </div>
         ) : (
           <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs border-border-subtle bg-card">
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+            <div
+              className="flex-1 min-h-0 overflow-y-auto overflow-x-auto focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary"
+              tabIndex={0}
+              role="region"
+              aria-label="Staff loading table"
+            >
               <Table>
                 <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
                   <TableRow>
-                    <TableHead className="w-[220px]">Staff Member</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Mobile ID</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="w-[220px] min-w-[180px]">Staff Member</TableHead>
+                    <TableHead className="min-w-[110px]">Role</TableHead>
+                    <TableHead className="min-w-[130px]">Mobile ID</TableHead>
+                    <TableHead className="min-w-[100px]">Status</TableHead>
+                    <TableHead className="text-right min-w-[80px]">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -441,7 +459,7 @@ export default function UsersPage() {
       ) : viewMode === "grid" ? (
         <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pb-2">
+            <div className="grid grid-cols-1 @2xl/main:grid-cols-2 @4xl/main:grid-cols-3 gap-3 pb-2">
               {filteredUsers.map((user: User) => {
                 const initials = user.name
                   .split(" ")
@@ -455,7 +473,7 @@ export default function UsersPage() {
                     key={user._id}
                     className="border-border-subtle bg-card hover:border-border hover:shadow-xs transition-all flex flex-col justify-between overflow-hidden"
                   >
-                    <div className="p-3.5 sm:p-4 space-y-3">
+                    <div className="p-3.5 @2xl/main:p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-9 h-9 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0 border border-primary/20">
@@ -564,7 +582,12 @@ export default function UsersPage() {
         </div>
       ) : (
         <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs border-border-subtle bg-card">
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+          <div
+            className="flex-1 min-h-0 overflow-y-auto overflow-x-auto focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary"
+            tabIndex={0}
+            role="region"
+            aria-label="Staff members table"
+          >
             <Table>
               <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
                 <TableRow>

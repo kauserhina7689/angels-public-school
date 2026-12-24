@@ -71,7 +71,7 @@ export default function StudentAttendancePage() {
         description="View your daily attendance history by month"
       >
         <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-          <SelectTrigger className="w-48">
+          <SelectTrigger className="w-full @md/main:w-48">
             <SelectValue placeholder="Select Month" />
           </SelectTrigger>
           <SelectContent>
@@ -87,55 +87,55 @@ export default function StudentAttendancePage() {
         </Select>
       </PageHeader>
 
-      {/* Stat Cards - Compact on mobile */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
+      {/* Stat Cards - Container responsive */}
+      <div className="grid grid-cols-1 @md/main:grid-cols-2 @4xl/main:grid-cols-4 gap-2.5 @md/main:gap-4">
+        <Card className="p-3 @md/main:p-4 bg-card border-border-subtle shadow-xs">
+          <div className="text-[11px] @md/main:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
             Attendance Rate
           </div>
-          <div className="text-lg sm:text-2xl font-bold text-primary">
+          <div className="text-xl @md/main:text-2xl font-bold text-primary">
             {attendancePercentage}%
           </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">This month</p>
+          <p className="hidden @md/main:block text-[11px] text-muted-foreground mt-0.5">This month</p>
         </Card>
 
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
+        <Card className="p-3 @md/main:p-4 bg-card border-border-subtle shadow-xs">
+          <div className="text-[11px] @md/main:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
             Present Days
           </div>
-          <div className="text-lg sm:text-2xl font-bold text-success-subtle-foreground">
+          <div className="text-xl @md/main:text-2xl font-bold text-success-subtle-foreground">
             {presentDays}
           </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">Days attended</p>
+          <p className="hidden @md/main:block text-[11px] text-muted-foreground mt-0.5">Days attended</p>
         </Card>
 
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
+        <Card className="p-3 @md/main:p-4 bg-card border-border-subtle shadow-xs">
+          <div className="text-[11px] @md/main:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
             Absent Days
           </div>
-          <div className="text-lg sm:text-2xl font-bold text-destructive">
+          <div className="text-xl @md/main:text-2xl font-bold text-destructive">
             {absentDays}
           </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">Days missed</p>
+          <p className="hidden @md/main:block text-[11px] text-muted-foreground mt-0.5">Days missed</p>
         </Card>
 
-        <Card className="p-2.5 sm:p-4 bg-card border-border-subtle shadow-xs">
-          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
+        <Card className="p-3 @md/main:p-4 bg-card border-border-subtle shadow-xs">
+          <div className="text-[11px] @md/main:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate pb-1">
             Total Days
           </div>
-          <div className="text-lg sm:text-2xl font-bold text-foreground">
+          <div className="text-xl @md/main:text-2xl font-bold text-foreground">
             {totalDays}
           </div>
-          <p className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">Academic sessions</p>
+          <p className="hidden @md/main:block text-[11px] text-muted-foreground mt-0.5">Academic sessions</p>
         </Card>
       </div>
 
       {/* Attendance Card */}
       <Card>
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border-subtle pb-4">
-          <div className="flex items-center gap-3">
-            <Calendar className="w-5 h-5 text-primary" />
-            <div>
+        <CardHeader className="flex flex-col @2xl/main:flex-row @2xl/main:items-center justify-between gap-3 @2xl/main:gap-4 border-b border-border-subtle pb-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <Calendar className="w-5 h-5 text-primary shrink-0" />
+            <div className="min-w-0">
               <CardTitle className="text-base font-semibold">Attendance Log</CardTitle>
               <CardDescription className="text-xs">
                 {new Date(selectedMonth + "-01").toLocaleString("default", {
@@ -146,7 +146,7 @@ export default function StudentAttendancePage() {
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex gap-2 shrink-0">
             <Button
               variant={viewMode === "list" ? "default" : "outline"}
               size="sm"
@@ -177,7 +177,7 @@ export default function StudentAttendancePage() {
                 filteredAttendance.map((record, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between p-3 rounded-lg bg-surface border border-border-subtle"
+                    className="flex flex-col @md/main:flex-row @md/main:items-center justify-between gap-2 p-3 rounded-lg bg-surface border border-border-subtle"
                   >
                     <p className="font-medium text-sm text-foreground">
                       {new Date(record.date).toLocaleDateString("en-US", {
@@ -189,6 +189,7 @@ export default function StudentAttendancePage() {
                     </p>
                     <Badge
                       variant={record.status === "present" ? "present" : "absent"}
+                      className="w-fit shrink-0"
                     >
                       {record.status === "present" ? (
                         <>
@@ -207,24 +208,34 @@ export default function StudentAttendancePage() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-7 gap-2">
-              {filteredAttendance.map((record, index) => (
-                <div
-                  key={index}
-                  className={`p-3 rounded-lg text-center text-sm border ${
-                    record.status === "present"
-                      ? "bg-success-subtle text-success-subtle-foreground border-success-border"
-                      : "bg-destructive-subtle text-destructive-subtle-foreground border-destructive-border"
-                  }`}
-                >
-                  <div className="font-semibold">
-                    {new Date(record.date).getDate()}
+            <div
+              className="overflow-x-auto pb-1"
+              tabIndex={0}
+              role="region"
+              aria-label="Attendance calendar grid"
+            >
+              <div className="grid grid-cols-7 gap-1.5 @2xl/main:gap-2 min-w-[280px]">
+                {filteredAttendance.map((record, index) => (
+                  <div
+                    key={index}
+                    className={`min-w-0 p-1.5 @2xl/main:p-3 rounded-lg text-center text-xs @2xl/main:text-sm border ${
+                      record.status === "present"
+                        ? "bg-success-subtle text-success-subtle-foreground border-success-border"
+                        : "bg-destructive-subtle text-destructive-subtle-foreground border-destructive-border"
+                    }`}
+                  >
+                    <div className="font-semibold">
+                      {new Date(record.date).getDate()}
+                    </div>
+                    <div className="hidden @2xl/main:block text-[10px] font-medium uppercase mt-0.5 truncate">
+                      {record.status === "present" ? "Present" : "Absent"}
+                    </div>
+                    <div className="block @2xl/main:hidden text-[9px] font-semibold uppercase mt-0.5">
+                      {record.status === "present" ? "P" : "A"}
+                    </div>
                   </div>
-                  <div className="text-[10px] font-medium uppercase mt-0.5">
-                    {record.status === "present" ? "Present" : "Absent"}
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
         </CardContent>

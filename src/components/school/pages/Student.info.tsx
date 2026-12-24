@@ -36,7 +36,7 @@ export default function StudentProfile({ id }: { id: string }) {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+      <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @2xl/main:gap-2.5">
         <PageHeader title="Student Profile" description="Loading profile data...">
           <Button variant="outline" size="sm" className="h-8 text-xs" asChild>
             <Link href="/school/students">
@@ -46,16 +46,16 @@ export default function StudentProfile({ id }: { id: string }) {
           </Button>
         </PageHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto space-y-3 sm:space-y-4 pr-0.5">
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-3 @2xl/main:space-y-4 pr-0.5">
           {/* Header Card Skeleton */}
           <Card className="overflow-hidden border-border-subtle bg-card">
-            <CardContent className="p-4 md:p-6">
-              <div className="flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6">
-                <Skeleton className="w-24 h-24 md:w-28 md:h-28 rounded-2xl shrink-0" />
-                <div className="text-center md:text-left flex-1 space-y-2 w-full">
-                  <Skeleton className="h-6 w-48 mx-auto md:mx-0" />
-                  <Skeleton className="h-3.5 w-32 mx-auto md:mx-0" />
-                  <div className="flex gap-2 justify-center md:justify-start pt-1">
+            <CardContent className="p-4 @2xl/main:p-6">
+              <div className="flex flex-col @2xl/main:flex-row items-center @2xl/main:items-end gap-4 @2xl/main:gap-6">
+                <Skeleton className="w-24 h-24 @2xl/main:w-28 @2xl/main:h-28 rounded-2xl shrink-0" />
+                <div className="text-center @2xl/main:text-left flex-1 space-y-2 w-full">
+                  <Skeleton className="h-6 w-48 mx-auto @2xl/main:mx-0" />
+                  <Skeleton className="h-3.5 w-32 mx-auto @2xl/main:mx-0" />
+                  <div className="flex gap-2 justify-center @2xl/main:justify-start pt-1">
                     <Skeleton className="h-5 w-20 rounded-full" />
                     <Skeleton className="h-5 w-16 rounded-full" />
                   </div>
@@ -65,13 +65,13 @@ export default function StudentProfile({ id }: { id: string }) {
           </Card>
 
           {/* Main Content Grid Skeleton */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
-            <Card className="lg:col-span-2 border-border-subtle">
+          <div className="grid grid-cols-1 @4xl/main:grid-cols-3 gap-3 @2xl/main:gap-4">
+            <Card className="@4xl/main:col-span-2 border-border-subtle">
               <CardHeader className="p-4 pb-2">
                 <Skeleton className="h-4 w-44" />
               </CardHeader>
               <CardContent className="p-4 pt-2 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 @md/main:grid-cols-2 gap-3">
                   {Array.from({ length: 6 }).map((_, i) => (
                     <div key={i} className="space-y-1">
                       <Skeleton className="h-2.5 w-20" />
@@ -102,7 +102,7 @@ export default function StudentProfile({ id }: { id: string }) {
               </CardContent>
             </Card>
 
-            <Card className="lg:col-span-3 border-border-subtle overflow-hidden">
+            <Card className="@4xl/main:col-span-3 border-border-subtle overflow-hidden">
               <CardHeader className="p-4 pb-2">
                 <Skeleton className="h-4 w-36" />
               </CardHeader>
@@ -121,7 +121,7 @@ export default function StudentProfile({ id }: { id: string }) {
 
   if (isError || !student) {
     return (
-      <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+      <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @2xl/main:gap-2.5">
         <PageHeader title="Student Profile" description="Record details">
           <Button variant="outline" size="sm" className="h-8 text-xs" asChild>
             <Link href="/school/students">
@@ -140,7 +140,7 @@ export default function StudentProfile({ id }: { id: string }) {
   }
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @2xl/main:gap-2.5">
       <PageHeader
         title="Student Profile"
         description={`Record details for ${student.name} (Serial: ${student.serialNumber})`}
@@ -153,12 +153,12 @@ export default function StudentProfile({ id }: { id: string }) {
         </Button>
       </PageHeader>
 
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 sm:space-y-4 pr-0.5">
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 @2xl/main:space-y-4 pr-0.5">
         {/* Header Card */}
         <Card className="overflow-hidden border-border-subtle bg-card">
-          <CardContent className="p-4 md:p-6">
-            <div className="flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6">
-              <Avatar className="w-24 h-24 md:w-28 md:h-28 border-2 border-border-subtle shadow-md rounded-2xl shrink-0">
+          <CardContent className="p-4 @2xl/main:p-6">
+            <div className="flex flex-col @2xl/main:flex-row items-center @2xl/main:items-end gap-4 @2xl/main:gap-6">
+              <Avatar className="w-24 h-24 @2xl/main:w-28 @2xl/main:h-28 border-2 border-border-subtle shadow-md rounded-2xl shrink-0">
                 <AvatarImage
                   src={student.image_url}
                   alt={student.name}
@@ -173,14 +173,14 @@ export default function StudentProfile({ id }: { id: string }) {
                     .toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-              <div className="text-center md:text-left flex-1 space-y-1">
-                <h1 className="text-xl md:text-2xl font-bold text-foreground">
+              <div className="text-center @2xl/main:text-left flex-1 min-w-0 space-y-1">
+                <h1 className="text-xl @2xl/main:text-2xl font-bold text-foreground truncate">
                   {student.name}
                 </h1>
                 <p className="text-xs text-muted-foreground">
                   Serial No: <strong className="font-mono text-foreground">{student.serialNumber}</strong>
                 </p>
-                <div className="flex flex-wrap gap-1.5 justify-center md:justify-start pt-1">
+                <div className="flex flex-wrap gap-1.5 justify-center @2xl/main:justify-start pt-1">
                   <Badge variant="present" className="font-semibold text-xs">
                     Roll: {student.classes[0]?.rollnumber || "—"}
                   </Badge>
@@ -197,17 +197,17 @@ export default function StudentProfile({ id }: { id: string }) {
         </Card>
 
         {/* Main Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 @4xl/main:grid-cols-3 gap-3 @2xl/main:gap-4">
           {/* Personal Information */}
-          <Card className="lg:col-span-2 border-border-subtle">
+          <Card className="@4xl/main:col-span-2 border-border-subtle min-w-0">
             <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-sm sm:text-base font-semibold text-foreground flex items-center gap-2">
-                <User className="w-4 h-4 text-primary" />
+              <CardTitle className="text-sm @2xl/main:text-base font-semibold text-foreground flex items-center gap-2">
+                <User className="w-4 h-4 text-primary shrink-0" />
                 Personal Information
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-2 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 @md/main:grid-cols-2 gap-3">
               <InfoItem
                 icon={<User className="w-4 h-4 text-muted-foreground" />}
                 label="Full Name"
@@ -277,15 +277,20 @@ export default function StudentProfile({ id }: { id: string }) {
         </Card>
 
         {/* Academic History */}
-        <Card className="lg:col-span-3 border-border-subtle overflow-hidden">
+        <Card className="@4xl/main:col-span-3 border-border-subtle overflow-hidden">
           <CardHeader>
             <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-primary" />
+              <BookOpen className="w-5 h-5 text-primary shrink-0" />
               Academic History & Enrollment Roster
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="overflow-x-auto lg:max-h-[300px] lg:overflow-y-auto">
+            <div
+              className="overflow-x-auto @4xl/main:max-h-[300px] @4xl/main:overflow-y-auto focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary"
+              tabIndex={0}
+              role="region"
+              aria-label="Academic history and enrollment roster"
+            >
               <Table>
                 <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
                   <TableRow>
@@ -331,7 +336,7 @@ export default function StudentProfile({ id }: { id: string }) {
 
 function InfoItem({ icon, label, value, fullWidth = false }: InfoItemProps) {
   return (
-    <div className={fullWidth ? "sm:col-span-2" : ""}>
+    <div className={fullWidth ? "@md/main:col-span-2" : ""}>
       <div className="flex items-start gap-2.5">
         <div className="mt-0.5 shrink-0">{icon}</div>
         <div className="flex-1 min-w-0">

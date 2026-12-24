@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -43,12 +43,21 @@ import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useModal } from "@/stores/modal.store";
 import { ClassSummary, useClasses } from "@/features/class";
+import { useUrlFilters } from "@/hooks/use-url-filters";
+
+const CLASS_FILTER_DEFAULTS = {
+  search: "",
+  view: "grid",
+};
 
 function ClassesPage() {
   const { data: classes = [], isLoading } = useClasses();
   const { openModal } = useModal();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
+  const { filters, setFilter } = useUrlFilters(CLASS_FILTER_DEFAULTS);
+  const searchQuery = filters.search;
+  const viewMode = (filters.view === "table" ? "table" : "grid") as "grid" | "table";
+  const setSearchQuery = (val: string) => setFilter("search", val);
+  const setViewMode = (val: "grid" | "table") => setFilter("view", val);
   const searchParams = useSearchParams();
   const errMessage = searchParams.get("message");
 
@@ -86,86 +95,86 @@ function ClassesPage() {
   }, [classes, searchQuery]);
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @2xl/main:gap-2.5">
       <PageHeader
         title="Class Management"
         description="Configure class sections and curriculum subjects"
       >
-        <Button size="sm" className="w-full sm:w-auto h-8 text-xs" onClick={() => openModal("class.upsert", {})}>
+        <Button size="sm" className="w-full @2xl/main:w-auto h-8 text-xs" onClick={() => openModal("class.upsert", {})}>
           <Plus className="w-3.5 h-3.5 mr-1.5" />
           Add Class
         </Button>
       </PageHeader>
 
-      {/* Top Metrics Cards - Hidden on mobile */}
-      <div className="hidden sm:grid lg:grid-cols-4 gap-1.5 sm:gap-2 shrink-0">
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+      {/* Top Metrics Cards - Hidden on Narrow Containers */}
+      <div className="hidden @md/main:grid @md/main:grid-cols-2 @4xl/main:grid-cols-4 gap-2 @2xl/main:gap-2.5 shrink-0">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Total Classes
             </span>
-            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-primary-subtle flex items-center justify-center text-primary shrink-0">
-              <Layers className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <div className="w-5 h-5 @2xl/main:w-6 @2xl/main:h-6 rounded-md bg-primary-subtle flex items-center justify-center text-primary shrink-0">
+              <Layers className="w-3 h-3 @2xl/main:w-3.5 @2xl/main:h-3.5" />
             </div>
           </div>
-          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+          <div className="text-sm @2xl/main:text-base font-bold text-foreground mt-0.5">
             {isLoading ? <Skeleton className="h-5 w-8 my-0.5" /> : classes.length}
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Total Enrolled
             </span>
-            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-success-subtle flex items-center justify-center text-success-subtle-foreground shrink-0">
-              <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <div className="w-5 h-5 @2xl/main:w-6 @2xl/main:h-6 rounded-md bg-success-subtle flex items-center justify-center text-success-subtle-foreground shrink-0">
+              <Users className="w-3 h-3 @2xl/main:w-3.5 @2xl/main:h-3.5" />
             </div>
           </div>
-          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+          <div className="text-sm @2xl/main:text-base font-bold text-foreground mt-0.5">
             {isLoading ? <Skeleton className="h-5 w-12 my-0.5" /> : totalStudents}
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Unique Subjects
             </span>
-            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-info-subtle flex items-center justify-center text-info-subtle-foreground shrink-0">
-              <BookOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <div className="w-5 h-5 @2xl/main:w-6 @2xl/main:h-6 rounded-md bg-info-subtle flex items-center justify-center text-info-subtle-foreground shrink-0">
+              <BookOpen className="w-3 h-3 @2xl/main:w-3.5 @2xl/main:h-3.5" />
             </div>
           </div>
-          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+          <div className="text-sm @2xl/main:text-base font-bold text-foreground mt-0.5">
             {isLoading ? <Skeleton className="h-5 w-8 my-0.5" /> : allUniqueSubjects}
           </div>
         </Card>
 
-        <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Avg Class Size
             </span>
-            <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-warning-subtle flex items-center justify-center text-warning-subtle-foreground shrink-0">
-              <GraduationCap className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <div className="w-5 h-5 @2xl/main:w-6 @2xl/main:h-6 rounded-md bg-warning-subtle flex items-center justify-center text-warning-subtle-foreground shrink-0">
+              <GraduationCap className="w-3 h-3 @2xl/main:w-3.5 @2xl/main:h-3.5" />
             </div>
           </div>
-          <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+          <div className="text-sm @2xl/main:text-base font-bold text-foreground mt-0.5">
             {isLoading ? <Skeleton className="h-5 w-8 my-0.5" /> : avgStudentsPerClass}
           </div>
         </Card>
       </div>
 
       {/* Filter and View Bar */}
-      <div className="bg-surface p-2 sm:p-2.5 rounded-xl border border-border-subtle shrink-0">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="relative flex-1 max-w-sm">
+      <div className="bg-surface p-2 @2xl/main:p-2.5 rounded-xl border border-border-subtle shrink-0">
+        <div className="flex flex-col @2xl/main:flex-row @2xl/main:items-center justify-between gap-2">
+          <div className="relative flex-1 min-w-0 @2xl/main:max-w-sm">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Search classes or subjects..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 h-8 bg-card border-border-subtle text-xs"
+              className="pl-8 h-8 bg-card border-border-subtle text-xs w-full"
             />
             {searchQuery && (
               <button
@@ -177,8 +186,8 @@ function ClassesPage() {
             )}
           </div>
 
-          {/* Mobile Filter Sheet */}
-          <div className="sm:hidden flex items-center justify-end">
+          {/* Narrow Container Filter Sheet */}
+          <div className="@2xl/main:hidden flex items-center justify-end">
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 px-2 text-xs">
@@ -216,8 +225,8 @@ function ClassesPage() {
             </Sheet>
           </div>
 
-          {/* Desktop Inline Filters */}
-          <div className="hidden sm:flex items-center gap-2">
+          {/* Wide Container Inline View Toggle */}
+          <div className="hidden @2xl/main:flex items-center gap-2 shrink-0">
             <div className="bg-card border border-border-subtle rounded-lg p-0.5 flex items-center gap-0.5 shadow-2xs shrink-0">
               <Button
                 variant={viewMode === "grid" ? "secondary" : "ghost"}
@@ -247,7 +256,7 @@ function ClassesPage() {
         viewMode === "grid" ? (
           <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
             <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 @2xl/main:grid-cols-2 @4xl/main:grid-cols-3 gap-3">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <Card key={i} className="border-border-subtle bg-card p-4 space-y-3">
                     <div className="flex items-center gap-2.5">
@@ -275,14 +284,19 @@ function ClassesPage() {
           </div>
         ) : (
           <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs border-border-subtle bg-card">
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+            <div
+              className="flex-1 min-h-0 overflow-y-auto overflow-x-auto focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary"
+              tabIndex={0}
+              role="region"
+              aria-label="Classes loading table"
+            >
               <Table>
                 <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
                   <TableRow>
-                    <TableHead className="w-[200px]">Class Name</TableHead>
-                    <TableHead>Students</TableHead>
-                    <TableHead>Subjects</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="w-[200px] min-w-[140px]">Class Name</TableHead>
+                    <TableHead className="min-w-[120px]">Students</TableHead>
+                    <TableHead className="min-w-[180px]">Subjects</TableHead>
+                    <TableHead className="text-right min-w-[140px]">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -346,7 +360,7 @@ function ClassesPage() {
       ) : viewMode === "grid" ? (
         <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 @2xl/main:grid-cols-2 @4xl/main:grid-cols-3 gap-3 pb-2">
               {filteredClasses.map((cls) => (
                 <ClassCard key={cls._id} cls={cls} onEdit={() => openModal("class.upsert", { class: cls })} onAssign={() => {
                   if (cls.subjects.some((s) => s.isOptional)) {
@@ -362,7 +376,12 @@ function ClassesPage() {
       ) : (
         /* Table View */
         <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs border-border-subtle bg-card">
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+          <div
+            className="flex-1 min-h-0 overflow-y-auto overflow-x-auto focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary"
+            tabIndex={0}
+            role="region"
+            aria-label="Classes table"
+          >
             <Table>
               <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
                 <TableRow>
@@ -377,10 +396,10 @@ function ClassesPage() {
                   <TableRow key={cls._id}>
                     <TableCell className="font-bold text-foreground">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-lg bg-primary-subtle text-primary flex items-center justify-center font-bold text-xs">
+                        <div className="w-7 h-7 rounded-lg bg-primary-subtle text-primary flex items-center justify-center font-bold text-xs shrink-0">
                           {cls.class_name.slice(0, 2).toUpperCase()}
                         </div>
-                        <span className="text-xs sm:text-sm">{cls.class_name}</span>
+                        <span className="text-xs @2xl/main:text-sm">{cls.class_name}</span>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -448,7 +467,7 @@ function ClassesPage() {
                           asChild
                           className="h-7 text-xs px-2"
                         >
-                          <Link href="/school/students">View</Link>
+                          <Link href={`/school/students?classId=${cls._id}`}>View</Link>
                         </Button>
                       </div>
                     </TableCell>
@@ -539,7 +558,7 @@ function ClassCard({ cls, onEdit, onAssign }: { cls: ClassSummary; onEdit: () =>
         </CardContent>
       </div>
 
-      <CardFooter className="pt-0 pb-4 px-6 flex items-center gap-2 border-t border-border-subtle/50 pt-3">
+      <CardFooter className="pb-4 px-5 flex flex-wrap items-center gap-2 border-t border-border-subtle/50 pt-3">
         <Button
           variant="outline"
           size="sm"
@@ -555,7 +574,7 @@ function ClassCard({ cls, onEdit, onAssign }: { cls: ClassSummary; onEdit: () =>
           className="flex-1 text-xs"
           asChild
         >
-          <Link href="/school/students">
+          <Link href={`/school/students?classId=${cls._id}`}>
             <Users className="w-3.5 h-3.5 mr-1" />
             Students
           </Link>
@@ -566,7 +585,7 @@ function ClassCard({ cls, onEdit, onAssign }: { cls: ClassSummary; onEdit: () =>
           className="flex-1 text-xs"
           asChild
         >
-          <Link href="/school/attendance">
+          <Link href={`/school/attendance?class=${cls._id}`}>
             <ClipboardCheck className="w-3.5 h-3.5 mr-1" />
             Attendance
           </Link>

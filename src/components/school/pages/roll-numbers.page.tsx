@@ -41,17 +41,19 @@ import {
   ListOrdered,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useUrlFilters } from "@/hooks/use-url-filters";
+
+const ROLL_NUMBER_FILTER_DEFAULTS = {
+  classId: "",
+};
 
 export default function RollNumbersPage() {
   const { data: classes = [], isLoading: isClassesLoading } = useClasses();
-  const [selectedClassId, setSelectedClassId] = useState<string>("");
+  const { filters, setFilter } = useUrlFilters(ROLL_NUMBER_FILTER_DEFAULTS);
 
-  // Default select first class when classes load
-  useEffect(() => {
-    if (classes.length > 0 && !selectedClassId) {
-      setSelectedClassId(classes[0]._id);
-    }
-  }, [classes, selectedClassId]);
+  const selectedClassId =
+    classes.find((c) => c._id === filters.classId)?._id || classes[0]?._id || "";
+  const setSelectedClassId = (val: string) => setFilter("classId", val);
 
   // Query roll status & student roster for selected class
   const {
@@ -214,16 +216,16 @@ export default function RollNumbersPage() {
   const selectedClassObj = classes.find((c) => c._id === selectedClassId);
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @md/main:gap-2.5">
       <PageHeader
         title="Roll Number Alignment & Contiguity"
         description="Audit class roll numbers, reorder students with arrows, and eliminate gaps"
       >
         {/* Class Selector in Header */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full @2xl/main:w-auto">
           <span className="text-xs font-semibold text-muted-foreground">Class:</span>
           <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-            <SelectTrigger className="h-8 text-xs w-48 bg-card border-border-subtle font-medium">
+            <SelectTrigger className="h-8 text-xs w-full @md/main:w-48 bg-card border-border-subtle font-medium">
               <SelectValue placeholder="Select Class" />
             </SelectTrigger>
             <SelectContent>
@@ -266,9 +268,9 @@ export default function RollNumbersPage() {
                 )}
               </div>
 
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xs sm:text-sm font-bold text-foreground">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-xs @2xl/main:text-sm font-bold text-foreground">
                     {rollStatus.className} &mdash;{" "}
                     {rollStatus.isContiguous
                       ? `Contiguous (1 to ${rollStatus.totalStudents})`
@@ -342,7 +344,12 @@ export default function RollNumbersPage() {
       )}
 
       {/* Main Student List Table with Arrows */}
-      <div className="flex-1 min-h-0 overflow-y-auto border border-border-subtle rounded-lg bg-card shadow-2xs">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Roll number alignment table"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-auto border border-border-subtle rounded-lg bg-card shadow-2xs"
+      >
         {isClassesLoading || isStatusLoading ? (
           <div className="p-8 text-center text-xs text-muted-foreground">
             Loading class roll numbers...
@@ -498,8 +505,8 @@ export default function RollNumbersPage() {
       </div>
 
       {/* Bottom Save Action Bar */}
-      <Card className="p-2.5 bg-card border-border-subtle shadow-2xs shrink-0 flex items-center justify-between">
-        <div className="text-xs text-muted-foreground flex items-center gap-3">
+      <Card className="p-2.5 bg-card border-border-subtle shadow-2xs shrink-0 flex flex-col @2xl/main:flex-row @2xl/main:items-center justify-between gap-2.5">
+        <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>
             Total Students: <strong className="text-foreground">{studentsList.length}</strong>
           </span>
@@ -525,7 +532,7 @@ export default function RollNumbersPage() {
 
         <Button
           size="sm"
-          className="h-8 text-xs font-semibold shadow-2xs"
+          className="h-8 text-xs font-semibold shadow-2xs w-full @2xl/main:w-auto"
           disabled={
             alignRollMutation.isPending ||
             studentsList.length === 0 ||
