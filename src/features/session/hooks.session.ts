@@ -4,7 +4,14 @@ import { ApiError } from "@/types/api";
 import { useSessionStore } from "@/stores/session.store";
 import { useModal } from "@/stores/modal.store";
 import { sessionKeys } from "./keys.session";
-import { listSessions, createSession, updateSession, setCurrentSession } from "./api.session";
+import {
+  listSessions,
+  createSession,
+  updateSession,
+  setCurrentSession,
+  getSessionDeletePreview,
+  deleteSessionCascade,
+} from "./api.session";
 import { SessionFormValues } from "./schema.session";
 
 export function useSessions() {
@@ -44,6 +51,37 @@ export function useSetCurrentSession() {
       setSessionId(res.data.sessionId);
       toast.success(res.message);
       qc.invalidateQueries();
+    },
+    onError: (error: ApiError) => {
+      toast.error(error.message);
+    },
+  });
+}
+
+export function useSessionDeletePreview(id: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: [...sessionKeys.all, "delete-preview", id] as const,
+    queryFn: async () => (await getSessionDeletePreview(id!)).data,
+    enabled: Boolean(id && enabled),
+  });
+}
+
+export function useDeleteSession() {
+  const qc = useQueryClient();
+  const setSessionId = useSessionStore((s) => s.setSessionId);
+  const { closeModal } = useModal();
+
+  return useMutation({
+    mutationFn: ({ id, confirmName }: { id: string; confirmName: string }) =>
+      deleteSessionCascade(id, confirmName),
+    onSuccess: (res) => {
+      const activeId = useSessionStore.getState().sessionId;
+      if (activeId === res.data.deletedSessionId && res.data.nextSessionId) {
+        setSessionId(res.data.nextSessionId);
+      }
+      toast.success(res.message);
+      qc.invalidateQueries();
+      closeModal("session.delete");
     },
     onError: (error: ApiError) => {
       toast.error(error.message);

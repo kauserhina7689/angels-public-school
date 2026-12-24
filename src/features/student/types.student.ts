@@ -31,3 +31,34 @@ export interface StudentDirectoryItem {
   rollnumber: string;
   isEnrolledInCurrentSession: boolean;
 }
+
+export interface ListStudentsParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  classId?: string;
+  bloodGroup?: string;
+  academicStatus?: string;
+  sortBy?: "roll" | "name" | "serial";
+  sortOrder?: "asc" | "desc";
+}
+
+export interface ListStudentsResponse {
+  students: StudentDirectoryItem[];
+  total: number;
+  totalPages: number;
+  page: number;
+  limit: number;
+}
+
+export interface StudentSearchResult {
+  _id: string;
+  name: string;
+  rollnumber: string;
+  class_id: string;
+  class_name: string;
+  serialNumber: number;
+  fatherName: string;
+  mobileNumber: number;
+  image_url?: string;
+}

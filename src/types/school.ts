@@ -13,6 +13,13 @@ export interface studentType {
   dob: Date;
   image_url: string;
   image_public_id: string;
+  academicStatus?: "active" | "passed_out" | "left_school";
+  exitDetails?: {
+    reason?: string;
+    date?: Date;
+    fromSessionId?: string | Types.ObjectId;
+    fromClassId?: string | Types.ObjectId;
+  };
 }
 
 export interface marksType {
@@ -48,8 +55,10 @@ export interface attendanceType {
 export interface ClassType {
   class_name: string;
   category?: "PrePrimary" | "Standard";
+  resultTemplateId?: Types.ObjectId;
   students: Types.ObjectId[];
   session: Types.ObjectId;
+  teacherIds?: Types.ObjectId[];
 }
 export interface HolidayType {
   _id: string;

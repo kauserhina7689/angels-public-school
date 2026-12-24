@@ -47,7 +47,7 @@ export default function HolidaysPage() {
   });
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @md/main:gap-2.5">
       <PageHeader
         title="Manage Holidays"
         description="View and manage holidays for the current session"
@@ -55,13 +55,13 @@ export default function HolidaysPage() {
         <Button
           variant="outline"
           size="sm"
-          className="h-8 text-xs"
+          className="h-8 text-xs w-full @md/main:w-auto"
           disabled={markSundaysMutation.isPending || isLoading}
           onClick={() => markSundaysMutation.mutate()}
         >
           {markSundaysMutation.isPending ? "Marking..." : "Mark Sundays"}
         </Button>
-        <Button size="sm" className="h-8 text-xs md:max-w-sm" onClick={() => openModal("holiday.upsert", {})}>
+        <Button size="sm" className="h-8 text-xs w-full @md/main:w-auto" onClick={() => openModal("holiday.upsert", {})}>
           <Plus className="w-3.5 h-3.5 mr-1.5" />
           Add Holiday
         </Button>
@@ -72,7 +72,7 @@ export default function HolidaysPage() {
           <div className="space-y-4">
             <div>
               <Skeleton className="h-5 w-32 mb-2.5" />
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 @2xl/main:grid-cols-2 @4xl/main:grid-cols-3 gap-3">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <Card key={i} className="border-border-subtle bg-card p-3.5 space-y-2.5">
                     <div className="flex justify-between items-start">
@@ -86,7 +86,7 @@ export default function HolidaysPage() {
             </div>
             <div>
               <Skeleton className="h-5 w-32 mb-2.5" />
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 @2xl/main:grid-cols-2 @4xl/main:grid-cols-3 gap-3">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <Card key={i} className="border-border-subtle bg-card p-3.5 space-y-2.5">
                     <div className="flex justify-between items-start">
@@ -113,7 +113,7 @@ export default function HolidaysPage() {
                 <h2 className="text-sm font-bold mb-2 text-foreground">
                   {monthYear}
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 @2xl/main:grid-cols-2 @4xl/main:grid-cols-3 gap-3">
                 {monthHolidays.map((holiday) => {
                   const startDate = new Date(holiday.date);
 
@@ -145,10 +145,10 @@ export default function HolidaysPage() {
                       className="hover:border-primary/50 transition-colors"
                     >
                       <CardHeader className="pb-3">
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-center gap-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-3 min-w-0">
                             {/* DATE BOX */}
-                            <div className="bg-primary-subtle border border-primary/20 rounded-lg p-2 text-center min-w-[56px]">
+                            <div className="bg-primary-subtle border border-primary/20 rounded-lg p-2 text-center min-w-[56px] shrink-0">
                               <p className="text-xl font-bold text-primary">
                                 {startDate.getDate()}
                               </p>
@@ -160,8 +160,8 @@ export default function HolidaysPage() {
                             </div>
 
                             {/* TITLE + WEEKDAY + RANGE */}
-                            <div>
-                              <CardTitle className="text-base font-medium text-foreground">
+                            <div className="min-w-0">
+                              <CardTitle className="text-base font-medium text-foreground truncate">
                                 {holiday.title}
                               </CardTitle>
 
@@ -188,7 +188,7 @@ export default function HolidaysPage() {
                           </div>
 
                           {/* EDIT + DELETE BUTTONS */}
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1 shrink-0">
                             <Button
                               onClick={() => openModal("holiday.upsert", { holiday })}
                               variant="ghost"

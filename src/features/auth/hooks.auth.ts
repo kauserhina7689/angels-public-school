@@ -13,9 +13,9 @@ export function useLogin() {
       const payload = { mobileNumber: data.mobileNumber, password: data.password };
       return data.userType === "school" ? loginSchool(payload) : loginStudent(payload);
     },
-    onSuccess: (res, variables) => {
+    onSuccess: (res) => {
       toast.success(res.message);
-      router.push(variables.userType === "school" ? "/school" : "/student");
+      router.push(res.data.role === "student" ? "/student" : "/school");
       router.refresh();
     },
     onError: (error: ApiError) => {

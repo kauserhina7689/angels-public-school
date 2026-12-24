@@ -5,7 +5,7 @@ const JWT_SECRET = process.env.JWT_SECRET as string;
 interface JWTPayload {
   _id: string;
   number: number;
-  role: "school" | "student";
+  role: "admin" | "teacher" | "accountant" | "student";
 }
 
 // Generate JWT

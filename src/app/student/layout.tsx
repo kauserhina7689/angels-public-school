@@ -11,7 +11,7 @@ export default async function StudentLayout({
 }) {
   const isAuthenticated = await authenticateUser();
   if (!isAuthenticated) redirect("/login");
-  if (isAuthenticated.role === "school") redirect("/school");
+  if (isAuthenticated.role !== "student") redirect("/school");
 
   return (
     <SidebarProvider>
@@ -21,8 +21,8 @@ export default async function StudentLayout({
           email: "student@schoolerp.com",
         }}
       />
-      <SidebarInset className="min-w-0 max-w-full">
-        <div className="flex-1 p-4 md:px-6 md:py-5 lg:px-8 lg:py-6">
+      <SidebarInset className="@container/main min-w-0 max-w-full overflow-x-clip">
+        <div className="flex-1 p-3 @md/main:p-4 @2xl/main:px-6 @2xl/main:py-5 @5xl/main:px-8 @5xl/main:py-6">
           {children}
         </div>
       </SidebarInset>

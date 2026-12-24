@@ -3,7 +3,7 @@ import { GraduationCap } from "lucide-react";
 
 export default function SchoolSplashScreen() {
   return (
-    <div className="h-svh w-full bg-gradient-to-br from-blue-600 via-primary to-indigo-800 flex items-center justify-center relative overflow-hidden">
+    <div className="h-svh w-full bg-primary flex items-center justify-center relative overflow-hidden">
       {/* Animated Background Elements */}
       <div className="absolute inset-0 overflow-hidden">
         <div className="absolute top-20 left-10 w-32 h-32 bg-white/5 rounded-full blur-3xl animate-pulse"></div>
@@ -49,11 +49,8 @@ export default function SchoolSplashScreen() {
         </div>
 
         {/* Decorative Line */}
-        <div className="w-32 h-1 bg-gradient-to-r from-transparent via-white/40 to-transparent rounded-full mt-4"></div>
+        <div className="w-32 h-1 bg-white/20 rounded-full mt-4"></div>
       </div>
-
-      {/* Bottom Wave Decoration */}
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-black/10 to-transparent"></div>
     </div>
   );
 }

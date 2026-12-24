@@ -29,9 +29,12 @@ export default function MarksPage() {
     }
   }, [marks]);
 
+  const maxMarks = newMarks[0]?.max ?? null;
+  const hasInvalid = newMarks.some((m) => !m.absent && (m.obtained < 0 || m.obtained > m.max));
   const isChanged = newMarks.some((m) => m.obtained !== m.saved);
 
   const handleSaveOne = (record: (typeof newMarks)[number]) => {
+    if (!record.absent && (record.obtained < 0 || record.obtained > record.max)) return;
     saveMark.mutate(
       { classId, subjectId, examType, studentId: record.student_id, obtained: record.obtained, absent: record.absent },
       {
@@ -45,6 +48,7 @@ export default function MarksPage() {
   };
 
   const handleSaveAll = () => {
+    if (hasInvalid) return;
     saveAllMarks.mutate(
       {
         classId,
@@ -62,16 +66,23 @@ export default function MarksPage() {
 
   return (
     <CardContent className="flex-1 min-h-0 p-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Student marks entry table"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-auto"
+      >
         <Table>
           <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
             <TableRow>
               <TableHead className="w-24 min-w-[70px]">Roll No</TableHead>
               <TableHead className="min-w-[180px]">Student Name</TableHead>
-              <TableHead className="w-36 min-w-[120px]">Marks Obtained</TableHead>
+              <TableHead className="w-48 min-w-[140px]">
+                Marks Obtained {maxMarks !== null ? <span className="text-muted-foreground font-normal">(Max: {maxMarks})</span> : null}
+              </TableHead>
               <TableHead className="w-28 min-w-[100px] text-right">
                 <Button
-                  disabled={!isChanged || saveAllMarks.isPending || isLoading}
+                  disabled={!isChanged || hasInvalid || saveAllMarks.isPending || isLoading}
                   onClick={handleSaveAll}
                   size="sm"
                 >
@@ -102,42 +113,54 @@ export default function MarksPage() {
               newMarks
                 .slice()
                 .sort((a, b) => Number(a.rollNumber) - Number(b.rollNumber))
-                .map((record, index) => (
-                  <TableRow key={record.student_id} className="hover:bg-surface/40">
-                    <TableCell className="font-mono text-xs font-bold">{record.rollNumber}</TableCell>
-                    <TableCell className="font-medium text-foreground text-sm">{record.name}</TableCell>
-                    <TableCell>
-                      <Input
-                        type="number"
-                        value={record.obtained}
-                        onChange={(e) => {
-                          const val = Number(e.target.value);
-                          setNewMarks((prev) =>
-                            prev.map((m) => (m.student_id === record.student_id ? { ...m, obtained: val } : m))
-                          );
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            const inputs = document.querySelectorAll<HTMLInputElement>("input[type='number']");
-                            inputs[index + 1]?.focus();
-                          }
-                        }}
-                        className="w-24 h-9 font-mono text-xs"
-                      />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        disabled={record.saved === record.obtained || saveMark.isPending}
-                        onClick={() => handleSaveOne(record)}
-                        variant="ghost"
-                        size="sm"
-                        className="text-xs"
-                      >
-                        {saveMark.isPending ? "..." : "Save"}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
+                .map((record, index) => {
+                  const isOutOfRange = !record.absent && (record.obtained < 0 || record.obtained > record.max);
+                  return (
+                    <TableRow key={record.student_id} className="hover:bg-surface/40">
+                      <TableCell className="font-mono text-xs font-bold">{record.rollNumber}</TableCell>
+                      <TableCell className="font-medium text-foreground text-sm">{record.name}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="number"
+                            min={0}
+                            max={record.max}
+                            value={record.obtained}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              setNewMarks((prev) =>
+                                prev.map((m) => (m.student_id === record.student_id ? { ...m, obtained: val } : m))
+                              );
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                const inputs = document.querySelectorAll<HTMLInputElement>("input[type='number']");
+                                inputs[index + 1]?.focus();
+                              }
+                            }}
+                            className={`w-24 h-9 font-mono text-xs ${isOutOfRange ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                          />
+                          {isOutOfRange && (
+                            <span className="text-[10px] text-destructive font-medium whitespace-nowrap">
+                              0–{record.max}
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          disabled={record.saved === record.obtained || isOutOfRange || saveMark.isPending}
+                          onClick={() => handleSaveOne(record)}
+                          variant="ghost"
+                          size="sm"
+                          className="text-xs"
+                        >
+                          {saveMark.isPending ? "..." : "Save"}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
             )}
           </TableBody>
         </Table>

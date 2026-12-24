@@ -45,7 +45,7 @@ export default function LoginForm() {
     resolver: zodResolver(loginFormSchema),
     defaultValues: {
       mobileNumber: 1234567890,
-      password: "password",
+      password: "Password@123",
       userType: "school",
     },
   });

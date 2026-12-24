@@ -1,4 +1,4 @@
 export interface AuthResult {
-  role: "school" | "student";
+  role: "admin" | "teacher" | "accountant" | "student";
   name: string;
 }

@@ -10,6 +10,10 @@ import { AttendanceModel } from "../src/server/DB/models/attendance";
 import { HolidayModel } from "../src/server/DB/models/holiday";
 import { AssignmentModel } from "../src/server/DB/models/assignment";
 import { AnnounementsModel } from "../src/server/DB/models/announcements";
+import { UserModel } from "../src/server/DB/models/User";
+import { FeeStructureModel } from "../src/server/DB/models/FeeStructure";
+import { FeePaymentModel } from "../src/server/DB/models/FeePayment";
+import { StudentFeeCustomizationModel } from "../src/server/DB/models/StudentFeeCustomization";
 import { examMaxMarks, getISTMiddayDate } from "../src/lib/utils";
 
 // Connect to MongoDB
@@ -183,6 +187,21 @@ async function seed() {
   await connectDB();
   console.log("\n================ STARTING DATABASE SEEDING ================");
 
+  // This is intentionally an upsert: reseeding keeps the staff login usable
+  // without duplicating the bootstrap administrator.
+  await UserModel.findOneAndUpdate(
+    { mobileNumber: 1234567890 },
+    {
+      $set: {
+        name: "School Administrator",
+        role: "admin",
+        isActive: true,
+        passwordHash: await bcrypt.hash("Password@123", 12),
+      },
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+
   // 1. CLEAR COLLECTIONS
   console.log("\n1. Cleaning up existing test collections...");
   await MarksModel.deleteMany({});
@@ -193,6 +212,9 @@ async function seed() {
   await ClassModel.deleteMany({});
   await Session.deleteMany({});
   await AnnounementsModel.deleteMany({});
+  await FeeStructureModel.deleteMany({});
+  await FeePaymentModel.deleteMany({});
+  await StudentFeeCustomizationModel.deleteMany({});
   console.log("   ✓ Cleaned all collections.");
 
   // 2. SEED SESSIONS
@@ -576,6 +598,143 @@ async function seed() {
     await AnnounementsModel.create(ann);
   }
   console.log(`   ✓ Published ${announcementsData.length} campus announcements.`);
+
+  // 10. SEED FEE STRUCTURES
+  console.log("\n10. Setting up Academic Fee Structures...");
+  const feeStructure8th = await FeeStructureModel.create({
+    session_id: activeSessionId,
+    name: "Middle School Standard Fee Plan (Class 8)",
+    class_ids: [
+      createdClassesMap.get("Class 8A")._id.toString(),
+      createdClassesMap.get("Class 8B")._id.toString(),
+    ],
+    fee_heads: [
+      { head_id: "tuition", name: "Monthly Tuition Fee", amount: 1800, frequency: "monthly", priority: 1 },
+      { head_id: "admission", name: "Annual Development / Admission", amount: 2500, frequency: "one_time", priority: 0 },
+      { head_id: "exam", name: "Quarterly Examination Fee", amount: 600, frequency: "quarterly", priority: 2 },
+    ],
+    totalAnnualAmount: 26500,
+  });
+
+  const feeStructureHighSchool = await FeeStructureModel.create({
+    session_id: activeSessionId,
+    name: "Secondary School Fee Plan (Class 9 & 10)",
+    class_ids: [
+      createdClassesMap.get("Class 9A")._id.toString(),
+      createdClassesMap.get("Class 9B")._id.toString(),
+      createdClassesMap.get("Class 10A")._id.toString(),
+      createdClassesMap.get("Class 10B")._id.toString(),
+    ],
+    fee_heads: [
+      { head_id: "tuition", name: "Monthly Tuition Fee", amount: 2500, frequency: "monthly", priority: 1 },
+      { head_id: "admission", name: "Annual Development / Registration", amount: 3500, frequency: "one_time", priority: 0 },
+      { head_id: "exam", name: "Term Examination & Lab Fee", amount: 800, frequency: "quarterly", priority: 2 },
+      { head_id: "computer", name: "Computer & ICT Charges", amount: 1200, frequency: "annual", priority: 3 },
+    ],
+    totalAnnualAmount: 37900,
+  });
+  console.log(`   ✓ Configured 2 Fee Structures covering all 6 classes.`);
+
+  // 11. SEED CONCESSIONS & PAYMENTS
+  console.log("\n11. Generating Sample Fee Collections & Concessions...");
+  const adminUser = await UserModel.findOne({ role: "admin" }).lean();
+  const collectorId = adminUser?._id as Types.ObjectId;
+
+  // Let's grant 2 students scholarship concessions
+  const student1 = allCreatedStudents[0].student;
+  const student2 = allCreatedStudents[5].student;
+
+  await StudentFeeCustomizationModel.create({
+    student_id: student1._id,
+    session_id: activeSessionId,
+    discountType: "percentage",
+    discountValue: 25,
+    reason: "Academic Merit Scholarship (Top Ranker)",
+  });
+
+  await StudentFeeCustomizationModel.create({
+    student_id: student2._id,
+    session_id: activeSessionId,
+    discountType: "fixed",
+    discountValue: 5000,
+    reason: "Sibling Concession Discount",
+  });
+
+  // Seed sample payments with auto receipts
+  let receiptCounter = 1000;
+  const samplePaymentsToInsert = [
+    {
+      student: allCreatedStudents[0].student,
+      classDoc: allCreatedStudents[0].classDoc,
+      amount: 6000,
+      mode: "upi" as const,
+      date: new Date("2025-04-10"),
+      ref: "UPI982341209",
+      remarks: "Term 1 initial payment",
+    },
+    {
+      student: allCreatedStudents[1].student,
+      classDoc: allCreatedStudents[1].classDoc,
+      amount: 12000,
+      mode: "bank_transfer" as const,
+      date: new Date("2025-04-15"),
+      ref: "NEFT-HDFC-99382",
+      remarks: "First Half Session Fee",
+    },
+    {
+      student: allCreatedStudents[2].student,
+      classDoc: allCreatedStudents[2].classDoc,
+      amount: 2500,
+      mode: "cash" as const,
+      date: new Date("2025-05-05"),
+      remarks: "Admission charges paid at counter",
+    },
+    {
+      student: allCreatedStudents[22].student, // Class 9A
+      classDoc: allCreatedStudents[22].classDoc,
+      amount: 8500,
+      mode: "card" as const,
+      date: new Date("2025-05-12"),
+      ref: "POS-TXN-00192",
+      remarks: "Q1 tuition and admission charges",
+    },
+    {
+      student: allCreatedStudents[44].student, // Class 10A
+      classDoc: allCreatedStudents[44].classDoc,
+      amount: 15000,
+      mode: "cheque" as const,
+      date: new Date("2025-06-01"),
+      ref: "CHQ-002914",
+      remarks: "Advance semester payment",
+    },
+  ];
+
+  for (const pay of samplePaymentsToInsert) {
+    receiptCounter++;
+    await FeePaymentModel.create({
+      receiptNo: `REC-2025-${receiptCounter}`,
+      student_id: pay.student._id,
+      class_id: pay.classDoc._id,
+      session_id: activeSessionId,
+      amountPaid: pay.amount,
+      paymentDate: pay.date,
+      paymentMode: pay.mode,
+      transactionRef: pay.ref,
+      collectedBy: collectorId,
+      remarks: pay.remarks,
+      status: "completed",
+      allocatedBreakdown: [
+        {
+          head_id: "tuition",
+          feeHeadName: "Tuition & School Fee",
+          amountAllocated: pay.amount,
+          periodName: "Term 1",
+          isFullySettled: false,
+        },
+      ],
+    });
+  }
+  console.log(`   ✓ Recorded ${samplePaymentsToInsert.length} initial fee payment vouchers.`);
 
   console.log("\n================ SEEDING COMPLETE ================");
   console.log(`Summary:`);

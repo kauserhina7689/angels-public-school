@@ -39,15 +39,15 @@ import { useModal } from "@/stores/modal.store";
 import { formatDistanceToNow, format } from "date-fns";
 
 export default function SchoolDashboard() {
-  const { data: students = [], isLoading: isStudentsLoading } = useStudents();
+  const { data: studentsData, isLoading: isStudentsLoading } = useStudents({ limit: 1 });
   const { data: classes = [], isLoading: isClassesLoading } = useClasses();
   const { data: assignments = [], isLoading: isAssignmentsLoading } = useAssignments();
   const { data: holidays = [], isLoading: isHolidaysLoading } = useHolidays();
   const { openModal } = useModal();
 
-  const enrolledStudents = useMemo(
-    () => students.filter((s) => s.isEnrolledInCurrentSession),
-    [students]
+  const totalEnrolled = useMemo(
+    () => classes.reduce((sum, cls) => sum + (cls.students?.length || 0), 0),
+    [classes]
   );
 
   const upcomingHolidays = useMemo(() => {
@@ -64,56 +64,58 @@ export default function SchoolDashboard() {
   }, [classes]);
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @2xl/main:gap-2.5">
       <PageHeader
         title="School Dashboard"
         description="Daily operational overview, academic enrollment metrics, and school activities"
       >
-        <Button size="sm" variant="outline" asChild className="h-8 text-xs">
-          <Link href="/school/attendance">
-            <ClipboardCheck className="mr-1.5 h-3.5 w-3.5" />
-            Take Attendance
-          </Link>
-        </Button>
-        <Button size="sm" onClick={() => openModal("student.upsert", {})} className="h-8 text-xs">
-          <Plus className="mr-1.5 h-3.5 w-3.5" />
-          Add Student
-        </Button>
+        <div className="flex items-center gap-2 flex-wrap @2xl/main:flex-nowrap">
+          <Button size="sm" variant="outline" asChild className="h-8 text-xs">
+            <Link href="/school/attendance">
+              <ClipboardCheck className="mr-1.5 h-3.5 w-3.5" />
+              Take Attendance
+            </Link>
+          </Button>
+          <Button size="sm" onClick={() => openModal("student.upsert", {})} className="h-8 text-xs">
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            Add Student
+          </Button>
+        </div>
       </PageHeader>
 
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 sm:space-y-4 pr-0.5">
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 @2xl/main:space-y-4 pr-0.5">
         {/* Stats Cards - Small & Space-Efficient */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-1 @md/main:grid-cols-2 @4xl/main:grid-cols-4 gap-2 @2xl/main:gap-2.5">
           {/* Total Students */}
-          <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+          <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
                 Total Students
               </span>
-              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-primary-subtle flex items-center justify-center text-primary shrink-0">
-                <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              <div className="w-5 h-5 @2xl/main:w-6 @2xl/main:h-6 rounded-md bg-primary-subtle flex items-center justify-center text-primary shrink-0">
+                <Users className="w-3 h-3 @2xl/main:w-3.5 @2xl/main:h-3.5" />
               </div>
             </div>
-            <div className="text-sm sm:text-base font-bold text-foreground mt-0.5 truncate">
+            <div className="text-sm @2xl/main:text-base font-bold text-foreground mt-1 truncate">
               {isStudentsLoading ? (
                 <Skeleton className="h-5 w-12 my-0.5" />
               ) : (
-                `${students.length} (${enrolledStudents.length} enrolled)`
+                `${studentsData?.total || 0} (${totalEnrolled} enrolled)`
               )}
             </div>
           </Card>
 
           {/* Classes */}
-          <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+          <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
                 Classes & Sections
               </span>
-              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-info-subtle flex items-center justify-center text-info-subtle-foreground shrink-0">
-                <Layers className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              <div className="w-5 h-5 @2xl/main:w-6 @2xl/main:h-6 rounded-md bg-info-subtle flex items-center justify-center text-info-subtle-foreground shrink-0">
+                <Layers className="w-3 h-3 @2xl/main:w-3.5 @2xl/main:h-3.5" />
               </div>
             </div>
-            <div className="text-sm sm:text-base font-bold text-foreground mt-0.5 truncate">
+            <div className="text-sm @2xl/main:text-base font-bold text-foreground mt-1 truncate">
               {isClassesLoading ? (
                 <Skeleton className="h-5 w-8 my-0.5" />
               ) : (
@@ -123,16 +125,16 @@ export default function SchoolDashboard() {
           </Card>
 
           {/* Assignments */}
-          <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+          <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
                 Assignments Posted
               </span>
-              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-accent-gold/20 flex items-center justify-center text-foreground shrink-0">
-                <FileText className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-primary" />
+              <div className="w-5 h-5 @2xl/main:w-6 @2xl/main:h-6 rounded-md bg-accent-gold/20 flex items-center justify-center text-foreground shrink-0">
+                <FileText className="w-3 h-3 @2xl/main:w-3.5 @2xl/main:h-3.5 text-primary" />
               </div>
             </div>
-            <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+            <div className="text-sm @2xl/main:text-base font-bold text-foreground mt-1">
               {isAssignmentsLoading ? (
                 <Skeleton className="h-5 w-8 my-0.5" />
               ) : (
@@ -142,16 +144,16 @@ export default function SchoolDashboard() {
           </Card>
 
           {/* Upcoming Holidays */}
-          <Card className="p-2 sm:p-2.5 bg-card border-border-subtle shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+          <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
                 Upcoming Holidays
               </span>
-              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-success-subtle flex items-center justify-center text-success-subtle-foreground shrink-0">
-                <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              <div className="w-5 h-5 @2xl/main:w-6 @2xl/main:h-6 rounded-md bg-success-subtle flex items-center justify-center text-success-subtle-foreground shrink-0">
+                <Calendar className="w-3 h-3 @2xl/main:w-3.5 @2xl/main:h-3.5" />
               </div>
             </div>
-            <div className="text-sm sm:text-base font-bold text-foreground mt-0.5">
+            <div className="text-sm @2xl/main:text-base font-bold text-foreground mt-1">
               {isHolidaysLoading ? (
                 <Skeleton className="h-5 w-8 my-0.5" />
               ) : (
@@ -162,14 +164,14 @@ export default function SchoolDashboard() {
         </div>
 
       {/* Two Column Layout: Assignments & Holidays */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 @4xl/main:grid-cols-2 gap-3 @2xl/main:gap-4">
         {/* Recent Assignments */}
-        <Card className="border-border-subtle">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <div>
+        <Card className="border-border-subtle min-w-0">
+          <CardHeader className="flex flex-col @md/main:flex-row @md/main:items-center justify-between gap-2 pb-3">
+            <div className="min-w-0">
               <CardTitle className="flex items-center gap-2 text-base">
-                <FileText className="w-5 h-5 text-primary" />
-                Active Class Assignments
+                <FileText className="w-5 h-5 text-primary shrink-0" />
+                <span className="truncate">Active Class Assignments</span>
               </CardTitle>
               <CardDescription className="text-xs">
                 Coursework posted to class groups
@@ -179,7 +181,7 @@ export default function SchoolDashboard() {
               size="sm"
               variant="outline"
               onClick={() => openModal("assignment.create", {})}
-              className="text-xs h-8"
+              className="text-xs h-8 shrink-0 self-start @md/main:self-auto"
             >
               <Plus className="w-3.5 h-3.5 mr-1" />
               New Post
@@ -207,14 +209,14 @@ export default function SchoolDashboard() {
               assignments.slice(0, 4).map((group) => (
                 <div
                   key={group._id}
-                  className="flex items-center justify-between p-3 rounded-lg bg-surface border border-border-subtle"
+                  className="flex items-center justify-between gap-3 p-3 rounded-lg bg-surface border border-border-subtle"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <p className="font-semibold text-xs text-foreground truncate">
                         {group.class_name}
                       </p>
-                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0 shrink-0">
                         {group.assignments.length} task{group.assignments.length !== 1 ? "s" : ""}
                       </Badge>
                     </div>
@@ -222,7 +224,7 @@ export default function SchoolDashboard() {
                       {group.assignments.map((a) => a.title).join(", ") || "Coursework details"}
                     </p>
                   </div>
-                  <span className="text-[10px] text-muted-foreground shrink-0 ml-3">
+                  <span className="text-[10px] text-muted-foreground shrink-0">
                     {formatDistanceToNow(new Date(group.date), { addSuffix: true })}
                   </span>
                 </div>
@@ -237,12 +239,12 @@ export default function SchoolDashboard() {
         </Card>
 
         {/* Upcoming Holidays */}
-        <Card className="border-border-subtle">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <div>
+        <Card className="border-border-subtle min-w-0">
+          <CardHeader className="flex flex-col @md/main:flex-row @md/main:items-center justify-between gap-2 pb-3">
+            <div className="min-w-0">
               <CardTitle className="flex items-center gap-2 text-base">
-                <Calendar className="w-5 h-5 text-primary" />
-                Upcoming Holidays & Events
+                <Calendar className="w-5 h-5 text-primary shrink-0" />
+                <span className="truncate">Upcoming Holidays & Events</span>
               </CardTitle>
               <CardDescription className="text-xs">
                 Official calendar events for this session
@@ -252,7 +254,7 @@ export default function SchoolDashboard() {
               size="sm"
               variant="outline"
               onClick={() => openModal("holiday.upsert", {})}
-              className="text-xs h-8"
+              className="text-xs h-8 shrink-0 self-start @md/main:self-auto"
             >
               <Plus className="w-3.5 h-3.5 mr-1" />
               Add Holiday
@@ -280,7 +282,7 @@ export default function SchoolDashboard() {
               upcomingHolidays.map((holiday) => (
                 <div
                   key={holiday._id}
-                  className="flex items-center justify-between p-3 rounded-lg bg-surface border border-border-subtle"
+                  className="flex items-center justify-between gap-3 p-3 rounded-lg bg-surface border border-border-subtle"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-xs text-foreground truncate">
@@ -307,23 +309,32 @@ export default function SchoolDashboard() {
 
       {/* Class Roster & Enrollment Overview */}
       <Card className="border-border-subtle overflow-hidden">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
+        <CardHeader className="flex flex-col @md/main:flex-row @md/main:items-center justify-between gap-2 pb-3">
+          <div className="min-w-0">
             <CardTitle className="flex items-center gap-2 text-base">
-              <GraduationCap className="w-5 h-5 text-primary" />
-              Class Enrollment Roster
+              <GraduationCap className="w-5 h-5 text-primary shrink-0" />
+              <span className="truncate">Class Enrollment Roster</span>
             </CardTitle>
             <CardDescription className="text-xs">
               Overview of active sections, subjects configured, and student distribution
             </CardDescription>
           </div>
-          <Button size="sm" onClick={() => openModal("class.upsert", {})} className="text-xs h-8">
+          <Button
+            size="sm"
+            onClick={() => openModal("class.upsert", {})}
+            className="text-xs h-8 shrink-0 self-start @md/main:self-auto"
+          >
             <Plus className="w-3.5 h-3.5 mr-1" />
             Add Class
           </Button>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto lg:max-h-[380px] lg:overflow-y-auto">
+          <div
+            className="overflow-x-auto @4xl/main:max-h-[380px] @4xl/main:overflow-y-auto focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary"
+            tabIndex={0}
+            role="region"
+            aria-label="Class enrollment roster"
+          >
             <Table>
               <TableHeader className="bg-surface/95 backdrop-blur-xs sticky top-0 z-10">
                 <TableRow>

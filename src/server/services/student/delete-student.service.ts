@@ -1,25 +1,32 @@
 import { StudentModel } from "@/server/DB/models/student";
-import { ClassModel } from "@/server/DB/models/Class";
+import { ClassStudentRelationModel } from "@/server/DB/models/ClassStudentRelation";
 import { MarksModel } from "@/server/DB/models/marks";
+import { AttendanceModel } from "@/server/DB/models/attendance";
+import { FeePaymentModel } from "@/server/DB/models/FeePayment";
 import { AppError, HttpStatus } from "@/server/http/errors";
 import { deleteFromCloudinary } from "@/lib/cloudinary";
 
 export async function deleteStudentService(studentId: string): Promise<void> {
-  await StudentModel.init();
-
   const student = await StudentModel.findById(studentId);
   if (!student) {
     throw new AppError("Student not found", HttpStatus.NOT_FOUND);
   }
 
-  // 1. Remove student from all Class rosters
-  await ClassModel.updateMany(
-    { students: studentId },
-    { $pull: { students: studentId } }
-  );
+  // Pre-flight check: Cannot hard delete if they have fee transactions
+  const hasTransactions = await FeePaymentModel.exists({ student_id: studentId });
+  if (hasTransactions) {
+    throw new AppError(
+      "Cannot hard delete this student because they have recorded fee transactions. Please use 'Mark as Left / Passed Out' to archive them instead.",
+      HttpStatus.BAD_REQUEST
+    );
+  }
 
-  // 2. Delete all recorded marks for this student
+  // 1. Remove student enrollments from junction table
+  await ClassStudentRelationModel.deleteMany({ student_id: studentId });
+
+  // 2. Delete all recorded marks and attendance for this student
   await MarksModel.deleteMany({ student_id: studentId });
+  await AttendanceModel.deleteMany({ student_id: studentId });
 
   // 3. Clean up Cloudinary image if present
   if (student.image_public_id) {

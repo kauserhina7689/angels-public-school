@@ -26,10 +26,15 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useIsModalOpen, useModal, useModalProps } from "@/stores/modal.store";
 import { classFormSchema, ClassFormData, useSaveClass } from "@/features/class";
+import { useResultTemplates } from "@/features/result-templates";
+import { useUsers } from "@/features/users";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const EMPTY_VALUES: ClassFormData = {
   class_name: "",
   category: "Standard",
+  resultTemplateId: "",
+  teacherIds: [],
   _id: "new",
   subjects: [
     { name: "Mathematics", evaluationType: "number", _id: "new" },
@@ -62,17 +67,40 @@ export function ClassFormModal() {
     defaultValues: EMPTY_VALUES,
   });
 
+  const { data: users = [] } = useUsers();
+  const { data: resultTemplates = [] } = useResultTemplates();
+  const teachers = users.filter((u) => u.role === "teacher" && u.isActive);
+
+  const selectedTemplateId = form.watch("resultTemplateId");
+  const selectedTemplate = resultTemplates.find((t) => t._id === selectedTemplateId);
+
   const { fields, append, remove } = useFieldArray({
-    name: "subjects",
     control: form.control,
+    name: "subjects",
   });
 
   useEffect(() => {
     if (!isOpen) return;
+    const defaultTpl = resultTemplates.find((t) => t.isDefault) || resultTemplates[0];
     form.reset(
       cls
-        ? { class_name: cls.class_name, category: cls.category || "Standard", subjects: cls.subjects.map(s => ({...s, evaluationType: s.evaluationType || "number"})), _id: cls._id }
-        : EMPTY_VALUES
+        ? {
+            class_name: cls.class_name,
+            category: cls.category || "Standard",
+            resultTemplateId: cls.resultTemplateId || "",
+            teacherIds: cls.teacherIds || [],
+            subjects: cls.subjects.map((s) => ({
+              ...s,
+              evaluationType: s.evaluationType || "number",
+              isOptional: s.isOptional || false,
+              examMaxMarks: s.examMaxMarks ? { ...s.examMaxMarks } : undefined,
+            })),
+            _id: cls._id,
+          }
+        : {
+            ...EMPTY_VALUES,
+            resultTemplateId: defaultTpl?._id || "",
+          }
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, cls]);
@@ -94,7 +122,7 @@ export function ClassFormModal() {
 
   const handleAddPreset = (presetName: string) => {
     if (!currentSubjectNames.includes(presetName.toLowerCase())) {
-      append({ name: presetName, evaluationType: "number", _id: "new" });
+      append({ name: presetName, evaluationType: "number", isOptional: false, _id: "new" });
     }
   };
 
@@ -155,7 +183,7 @@ export function ClassFormModal() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs font-semibold text-foreground">Class Category</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger className="bg-surface h-10 border-border-subtle">
                           <SelectValue placeholder="Select a category" />
@@ -167,11 +195,117 @@ export function ClassFormModal() {
                       </SelectContent>
                     </Select>
                     <FormDescription className="text-[11px] text-muted-foreground">
-                      Determines the exam structure applied to this class.
+                      Legacy classification kept for grouping &amp; fallback compatibility.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
+              />
+
+              {resultTemplates.length > 0 && (
+                <FormField
+                  control={form.control}
+                  name="resultTemplateId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs font-semibold text-foreground">
+                        Result Format / Template
+                      </FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value || ""}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="bg-surface h-10 border-border-subtle">
+                            <SelectValue placeholder="Select a result format" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {resultTemplates.map((tpl) => (
+                            <SelectItem key={tpl._id} value={tpl._id}>
+                              {tpl.name} ({tpl.exams.length} exams{tpl.isDefault ? " · Default" : ""})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription className="text-[11px] text-muted-foreground">
+                        Controls exams, max marks, columns, and grading scale for this class.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              <FormField
+                control={form.control}
+                name="teacherIds"
+                render={({ field }) => {
+                  const selectedCount = field.value?.length || 0;
+                  return (
+                    <FormItem>
+                      <div className="flex items-center justify-between">
+                        <FormLabel className="text-xs font-semibold text-foreground">
+                          Assigned Class Teachers
+                        </FormLabel>
+                        <span className="text-[10px] text-muted-foreground font-medium">
+                          {selectedCount}/2 selected
+                        </span>
+                      </div>
+                      <FormDescription className="text-[11px] text-muted-foreground">
+                        Assign up to two active teachers responsible for this class section.
+                      </FormDescription>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        {teachers.length === 0 ? (
+                          <div className="col-span-full py-4 px-3 border border-dashed rounded-xl text-center text-xs text-muted-foreground bg-surface/50">
+                            No active teachers available. Add teachers in Staff Management first.
+                          </div>
+                        ) : (
+                          teachers.map((teacher) => {
+                            const isChecked = field.value?.includes(teacher._id);
+                            const isDisabled = !isChecked && selectedCount >= 2;
+
+                            return (
+                              <label
+                                key={teacher._id}
+                                className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-all cursor-pointer ${
+                                  isChecked
+                                    ? "bg-primary-subtle/50 border-primary/40 text-foreground"
+                                    : isDisabled
+                                    ? "bg-muted/40 border-border-subtle opacity-50 cursor-not-allowed"
+                                    : "bg-surface border-border-subtle hover:border-border text-foreground"
+                                }`}
+                              >
+                                <Checkbox
+                                  checked={isChecked}
+                                  disabled={isDisabled}
+                                  onCheckedChange={(checked) => {
+                                    const current = field.value || [];
+                                    if (checked) {
+                                      field.onChange([...current, teacher._id]);
+                                    } else {
+                                      field.onChange(
+                                        current.filter((id: string) => id !== teacher._id)
+                                      );
+                                    }
+                                  }}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs font-medium truncate">{teacher.name}</p>
+                                  <p className="text-[10px] font-mono text-muted-foreground truncate">
+                                    {teacher.mobileNumber}
+                                  </p>
+                                </div>
+                              </label>
+                            );
+                          })
+                        )}
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
               />
 
               <div className="space-y-3">
@@ -264,6 +398,20 @@ export function ClassFormModal() {
                                   </Select>
                                 )}
                               />
+                              <FormField
+                                control={form.control}
+                                name={`subjects.${index}.isOptional` as const}
+                                render={({ field: optionalField }) => (
+                                  <label className="flex items-center gap-1.5 h-9 px-2 rounded-md border border-border-subtle bg-surface hover:bg-muted cursor-pointer shrink-0">
+                                    <Checkbox
+                                      checked={optionalField.value || false}
+                                      onCheckedChange={optionalField.onChange}
+                                      className="h-3.5 w-3.5"
+                                    />
+                                    <span className="text-[10px] font-medium text-muted-foreground whitespace-nowrap">Optional</span>
+                                  </label>
+                                )}
+                              />
                               <Button
                                 type="button"
                                 variant="ghost"
@@ -275,6 +423,50 @@ export function ClassFormModal() {
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
+                            {selectedTemplate && selectedTemplate.exams.length > 0 && (
+                              <details className="ml-7 mt-1">
+                                <summary className="text-[10px] text-muted-foreground hover:text-primary cursor-pointer select-none">
+                                  Custom max marks (optional)
+                                </summary>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1.5 pb-1">
+                                  {selectedTemplate.exams
+                                    .slice()
+                                    .sort((a, b) => a.order - b.order)
+                                    .map((exam) => {
+                                      const currentMap = form.watch(`subjects.${index}.examMaxMarks`) || {};
+                                      const overrideVal = currentMap[exam.key];
+                                      return (
+                                        <div key={exam.key} className="space-y-0.5">
+                                          <label className="text-[10px] text-muted-foreground truncate block">
+                                            {exam.shortLabel || exam.label}
+                                          </label>
+                                          <Input
+                                            type="number"
+                                            min={0}
+                                            placeholder={`Def: ${exam.maxMarks} (0=N/A)`}
+                                            className="h-7 text-xs font-mono bg-card"
+                                            value={overrideVal ?? ""}
+                                            onChange={(e) => {
+                                              const prev = form.getValues(`subjects.${index}.examMaxMarks`) || {};
+                                              const next = { ...prev };
+                                              const raw = e.target.value;
+                                              if (raw === "" || Number(raw) < 0) {
+                                                delete next[exam.key];
+                                              } else {
+                                                next[exam.key] = Number(raw);
+                                              }
+                                              form.setValue(
+                                                `subjects.${index}.examMaxMarks`,
+                                                Object.keys(next).length > 0 ? next : undefined
+                                              );
+                                            }}
+                                          />
+                                        </div>
+                                      );
+                                    })}
+                                </div>
+                              </details>
+                            )}
                             <FormMessage />
                           </FormItem>
                         )}

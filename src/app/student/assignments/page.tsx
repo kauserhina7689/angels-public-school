@@ -83,28 +83,28 @@ export default function StudentAssignmentsPage() {
               {homework.map((task, index) => (
                 <div
                   key={index}
-                  className="flex items-start justify-between gap-4 bg-surface p-4 rounded-xl border border-border-subtle"
+                  className="flex flex-col @2xl/main:flex-row @2xl/main:items-start justify-between gap-3 @2xl/main:gap-4 bg-surface p-3.5 @2xl/main:p-4 rounded-xl border border-border-subtle"
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
                     <div className="w-9 h-9 bg-primary-subtle rounded-lg flex items-center justify-center border border-primary/20 shrink-0">
                       <FileText className="w-4 h-4 text-primary" />
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold text-sm text-foreground">
                           {task.title}
                         </h3>
-                        <Badge variant="secondary" className="text-xs">
+                        <Badge variant="secondary" className="text-xs shrink-0">
                           {task.subject}
                         </Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                         {task.description}
                       </p>
                     </div>
                   </div>
                   {task.hasFile && (
-                    <Button variant="outline" size="sm" className="shrink-0">
+                    <Button variant="outline" size="sm" className="w-full @2xl/main:w-auto shrink-0">
                       <Download className="w-3.5 h-3.5 mr-1" />
                       Attachment
                     </Button>

@@ -4,6 +4,5 @@ import { redirect } from "next/navigation";
 export default async function Home() {
   const isAuthenticated = await authenticateUser();
   if (!isAuthenticated) redirect("/login");
-  redirect(isAuthenticated.role);
-  return <></>;
+  redirect(isAuthenticated.role === "student" ? "/student" : "/school");
 }

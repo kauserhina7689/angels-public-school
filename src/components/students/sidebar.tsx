@@ -21,6 +21,7 @@ import {
   Calendar,
   FileText,
   Bell,
+  ScrollText,
 } from "lucide-react";
 import Image from "next/image";
 import NavLink from "../common/NavBarLink";
@@ -49,6 +50,11 @@ export const studentMenuGroups = [
         title: "Results & Grades",
         href: "/student/results",
         icon: Trophy,
+      },
+      {
+        title: "Fee Statements",
+        href: "/student/fees",
+        icon: ScrollText,
       },
       {
         title: "Notifications",

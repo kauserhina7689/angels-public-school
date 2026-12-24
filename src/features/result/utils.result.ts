@@ -1,17 +1,23 @@
-import { EXAMS_CONFIG, CLASS_CATEGORIES } from "@/config/exams.config";
+import { ResultTemplateDTO } from "@/config/exams.config";
 import { StudentResultRow } from "./types.result";
 
-export function calculatePercentage(student: StudentResultRow, classCategory: string = CLASS_CATEGORIES.STANDARD): number {
-  const config = EXAMS_CONFIG[classCategory as keyof typeof EXAMS_CONFIG] || EXAMS_CONFIG[CLASS_CATEGORIES.STANDARD];
-  const excludeGrades = config.excludeGradeSubjectsFromTotal;
+export function calculatePercentage(
+  student: StudentResultRow,
+  template?: ResultTemplateDTO | null
+): number {
+  const excludeGrades = template?.rules?.excludeGradeSubjectsFromTotal ?? true;
+  const includedKeys = template?.exams?.length
+    ? new Set(template.exams.filter((e) => e.includeInTotal !== false).map((e) => e.key))
+    : null;
 
   let obtained = 0;
   let max = 0;
   Object.values(student.subjectMarks).forEach((subject) => {
     if (excludeGrades && subject.evaluationType === "grade") {
-      return; // Skip grade subjects in percentage calculation
+      return;
     }
-    Object.values(subject.exam).forEach((exam) => {
+    Object.entries(subject.exam).forEach(([examKey, exam]) => {
+      if (includedKeys && !includedKeys.has(examKey)) return;
       obtained += exam.obtained;
       max += exam.max;
     });
@@ -21,10 +27,13 @@ export function calculatePercentage(student: StudentResultRow, classCategory: st
 
 export type RankedStudent = StudentResultRow & { percentage: number; rank: number };
 
-export function rankStudents(students: StudentResultRow[], classCategory?: string): RankedStudent[] {
+export function rankStudents(
+  students: StudentResultRow[],
+  template?: ResultTemplateDTO | null
+): RankedStudent[] {
   let rank = 1;
   return students
-    .map((student) => ({ ...student, percentage: calculatePercentage(student, classCategory) }))
+    .map((student) => ({ ...student, percentage: calculatePercentage(student, template) }))
     .sort((a, b) => b.percentage - a.percentage)
     .map((student, index, arr) => {
       if (index > 0 && student.percentage < arr[index - 1].percentage) {

@@ -27,12 +27,13 @@ async function SchoolLayout({ children }: { children: React.ReactNode }) {
         sessions={sessions}
         currentSessionId={currentSessionId}
         user={{
-          name: "School Administrator",
-          email: "admin@schoolerp.com",
+          name: "School User",
+          email: `${isAuthenticated.role}@schoolerp.com`,
+          role: isAuthenticated.role,
         }}
       />
-      <SidebarInset className="min-w-0 max-w-full h-svh max-h-svh overflow-hidden flex flex-col bg-background">
-        <div className="flex-1 flex flex-col min-h-0 p-3 sm:p-4 md:px-5 md:py-3.5 lg:px-6 lg:py-4 overflow-hidden">
+      <SidebarInset className="@container/main min-w-0 max-w-full h-svh max-h-svh overflow-hidden flex flex-col bg-background">
+        <div className="flex-1 flex flex-col min-h-0 p-3 @md/main:p-4 @2xl/main:px-5 @2xl/main:py-3.5 @5xl/main:px-6 @5xl/main:py-4 overflow-hidden">
           {children}
         </div>
       </SidebarInset>

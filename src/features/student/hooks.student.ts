@@ -6,15 +6,35 @@ import { useModal } from "@/stores/modal.store";
 import { classKeys } from "@/features/class";
 import { resultKeys } from "@/features/result";
 import { studentKeys } from "./keys.student";
-import { getStudent, listStudents, createStudent, updateStudent, deleteStudent } from "./api.student";
+import {
+  getStudent,
+  listStudents,
+  searchStudents,
+  createStudent,
+  updateStudent,
+  deleteStudent,
+  unenrollStudent,
+  updateStudentStatus,
+} from "./api.student";
 import { StudentFormData } from "./schema.student";
+import { ListStudentsParams } from "./types.student";
 
-export function useStudents() {
+export function useStudents(params?: ListStudentsParams) {
   const sessionId = useSessionStore((s) => s.sessionId);
   return useQuery({
-    queryKey: studentKeys.list(sessionId),
-    queryFn: async () => (await listStudents()).data,
+    queryKey: studentKeys.list(sessionId, params),
+    queryFn: async () => (await listStudents(params)).data,
     enabled: !!sessionId,
+  });
+}
+
+export function useSearchStudents(query: string, classId?: string, limit: number = 15) {
+  const sessionId = useSessionStore((s) => s.sessionId);
+  return useQuery({
+    queryKey: studentKeys.search(sessionId, query, classId),
+    queryFn: async () => (await searchStudents(query, classId, limit)).data,
+    enabled: !!sessionId,
+    staleTime: 30 * 1000, // 30s cache
   });
 }
 
@@ -61,6 +81,41 @@ export function useDeleteStudent() {
       qc.invalidateQueries({ queryKey: classKeys.all(sessionId) });
       qc.invalidateQueries({ queryKey: studentKeys.all(sessionId) });
       qc.invalidateQueries({ queryKey: resultKeys.all(sessionId) });
+    },
+    onError: (error: ApiError) => {
+      toast.error(error.message);
+    },
+  });
+}
+
+export function useUnenrollStudent() {
+  const qc = useQueryClient();
+  const sessionId = useSessionStore((s) => s.sessionId);
+
+  return useMutation({
+    mutationFn: unenrollStudent,
+    onSuccess: (res) => {
+      toast.success(res.message);
+      qc.invalidateQueries({ queryKey: classKeys.all(sessionId) });
+      qc.invalidateQueries({ queryKey: studentKeys.all(sessionId) });
+      qc.invalidateQueries({ queryKey: resultKeys.all(sessionId) });
+    },
+    onError: (error: ApiError) => {
+      toast.error(error.message);
+    },
+  });
+}
+
+export function useUpdateStudentStatus() {
+  const qc = useQueryClient();
+  const sessionId = useSessionStore((s) => s.sessionId);
+
+  return useMutation({
+    mutationFn: updateStudentStatus,
+    onSuccess: (res) => {
+      toast.success(res.message);
+      qc.invalidateQueries({ queryKey: classKeys.all(sessionId) });
+      qc.invalidateQueries({ queryKey: studentKeys.all(sessionId) });
     },
     onError: (error: ApiError) => {
       toast.error(error.message);

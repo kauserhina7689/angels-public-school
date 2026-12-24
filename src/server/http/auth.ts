@@ -7,7 +7,7 @@ import { AppError, HttpStatus } from "./errors";
 export interface AuthUser {
   _id: string;
   number: number;
-  role: "school" | "student";
+  role: "admin" | "teacher" | "accountant" | "student";
 }
 
 type Handler<Context, Extra> = (

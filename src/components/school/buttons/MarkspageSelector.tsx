@@ -13,10 +13,15 @@ import {
 } from "@/components/ui/select";
 import { BookOpen, Printer } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getExamsForCategory } from "@/config/exams.config";
+import {
+  buildLegacyTemplateDTO,
+  getSortedTemplateExams,
+  resolveSubjectExamMaxMarks,
+} from "@/config/exams.config";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClasses } from "@/features/class";
+import { useResultTemplates } from "@/features/result-templates";
 
 function MarkspageSelector({
   currentClass,
@@ -38,6 +43,7 @@ function MarkspageSelector({
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: classes = [], isLoading } = useClasses();
+  const { data: templates = [] } = useResultTemplates();
 
   const [selectedClass, setSelectedClass] = useState(
     currentClass || classes[0]?._id || ""
@@ -50,24 +56,42 @@ function MarkspageSelector({
   }, [classes, selectedClass]);
 
   const [selectedExam, setSelectedExam] = useState(
-    searchParams.get("exam") || "unitTest1"
+    searchParams.get("exam") || ""
   );
 
-  const activeCategory = useMemo(() => {
-    return classes.find((c) => c._id === selectedClass)?.category;
+  const activeClass = useMemo(() => {
+    return classes.find((c) => c._id === selectedClass);
   }, [classes, selectedClass]);
-  
-  const currentExamTypes = useMemo(() => {
-    return getExamsForCategory(activeCategory);
-  }, [activeCategory]);
-  
+
+  const activeTemplate = useMemo(() => {
+    if (!activeClass) return null;
+    if (activeClass.resultTemplateId) {
+      const matched = templates.find((t) => t._id === activeClass.resultTemplateId);
+      if (matched) return matched;
+    }
+    const preferredCode = activeClass.category === "PrePrimary" ? "pre_primary" : "standard";
+    const byCode = templates.find((t) => t.code === preferredCode);
+    if (byCode) return byCode;
+    const def = templates.find((t) => t.isDefault);
+    if (def) return def;
+    return buildLegacyTemplateDTO(activeClass.session, activeClass.category);
+  }, [activeClass, templates]);
+
+  const examOptions = useMemo(() => {
+    return getSortedTemplateExams(activeTemplate);
+  }, [activeTemplate]);
+
   const subjects = useMemo(() => {
-    return classes.find((c) => c._id === selectedClass)?.subjects ?? [];
-  }, [classes, selectedClass]);
+    return activeClass?.subjects ?? [];
+  }, [activeClass]);
 
   const [selectedSubject, setSelectedSubject] = useState(
     currentSubject || subjects[0]?._id || ""
   );
+
+  const activeSubject = useMemo(() => {
+    return subjects.find((s) => s._id === selectedSubject);
+  }, [subjects, selectedSubject]);
 
   useEffect(() => {
     if (subjects.length > 0 && !subjects.find((s) => s._id === selectedSubject)) {
@@ -76,10 +100,10 @@ function MarkspageSelector({
   }, [subjects, selectedSubject]);
 
   useEffect(() => {
-    if (currentExamTypes && !currentExamTypes[selectedExam as keyof typeof currentExamTypes]) {
-      setSelectedExam(Object.keys(currentExamTypes)[0]);
+    if (examOptions.length > 0 && !examOptions.find((e) => e.key === selectedExam)) {
+      setSelectedExam(examOptions[0].key);
     }
-  }, [currentExamTypes, selectedExam]);
+  }, [examOptions, selectedExam]);
 
   useEffect(() => {
     const currentClassName = searchParams.get("classname");
@@ -101,13 +125,13 @@ function MarkspageSelector({
   }, [selectedClass, selectedExam, selectedSubject, searchParams, router]);
 
   return (
-    <CardHeader className="shrink-0 border-b border-border-subtle p-3 sm:p-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-primary-subtle rounded-lg border border-primary/20">
+    <CardHeader className="shrink-0 border-b border-border-subtle p-3 @2xl/main:p-4">
+      <div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center justify-between">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2 bg-primary-subtle rounded-lg border border-primary/20 shrink-0">
             <BookOpen className="w-5 h-5 text-primary" />
           </div>
-          <div>
+          <div className="min-w-0">
             <CardTitle className="text-base font-semibold">Student Marks Register</CardTitle>
             <CardDescription className="text-xs">
               View and enter subject marks across examinations
@@ -115,10 +139,10 @@ function MarkspageSelector({
           </div>
         </div>
 
-        <div className="flex gap-2 flex-wrap items-center w-full md:w-auto">
+        <div className="flex gap-2 flex-wrap items-center w-full @2xl/main:w-auto">
           <Button
             variant="outline"
-            className="w-full sm:w-auto text-xs"
+            className="w-full @md/main:w-auto text-xs"
             size="sm"
             onClick={() => {
               const params = new URLSearchParams(searchParams.toString());
@@ -132,14 +156,14 @@ function MarkspageSelector({
 
           {isLoading ? (
             <>
-              <Skeleton className="w-full sm:w-[140px] h-9 rounded-md" />
-              <Skeleton className="w-full sm:w-[140px] h-9 rounded-md" />
-              <Skeleton className="w-full sm:w-[140px] h-9 rounded-md" />
+              <Skeleton className="w-full @md/main:w-auto @2xl/main:w-[140px] h-9 rounded-md" />
+              <Skeleton className="w-full @md/main:w-auto @2xl/main:w-[140px] h-9 rounded-md" />
+              <Skeleton className="w-full @md/main:w-auto @2xl/main:w-[140px] h-9 rounded-md" />
             </>
           ) : (
             <>
               <Select value={selectedClass} onValueChange={setSelectedClass}>
-                <SelectTrigger className="w-full sm:w-[140px] text-xs h-9">
+                <SelectTrigger className="w-full @md/main:w-auto @2xl/main:w-[140px] text-xs h-9">
                   <SelectValue placeholder="Select Class" />
                 </SelectTrigger>
                 <SelectContent>
@@ -155,7 +179,7 @@ function MarkspageSelector({
               </Select>
 
               <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-                <SelectTrigger className="w-full sm:w-[140px] text-xs h-9">
+                <SelectTrigger className="w-full @md/main:w-auto @2xl/main:w-[140px] text-xs h-9">
                   <SelectValue placeholder="Select Subject" />
                 </SelectTrigger>
                 <SelectContent>
@@ -171,17 +195,20 @@ function MarkspageSelector({
               </Select>
 
               <Select value={selectedExam} onValueChange={setSelectedExam}>
-                <SelectTrigger className="w-full sm:w-[140px] text-xs h-9">
+                <SelectTrigger className="w-full @md/main:w-auto @2xl/main:w-[180px] text-xs h-9">
                   <SelectValue placeholder="Select Exam" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
                     <SelectLabel>Examination</SelectLabel>
-                    {Object.entries(currentExamTypes).map(([exam, config]) => (
-                      <SelectItem key={exam} value={exam}>
-                        {config.label}
-                      </SelectItem>
-                    ))}
+                    {examOptions.map((exam) => {
+                      const maxMarks = resolveSubjectExamMaxMarks(activeTemplate, activeSubject, exam.key);
+                      return (
+                        <SelectItem key={exam.key} value={exam.key}>
+                          {exam.label} (Max: {maxMarks})
+                        </SelectItem>
+                      );
+                    })}
                   </SelectGroup>
                 </SelectContent>
               </Select>

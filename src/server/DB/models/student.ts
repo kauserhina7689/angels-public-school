@@ -1,23 +1,17 @@
 import { studentType } from "@/types/school";
 import { Document, Model, Schema, Types, model, models } from "mongoose";
-import { ClassDocument } from "./Class";
-import { ISession } from "./session";
 
 export interface StudentDocument extends studentType, Document {
   password: string;
-  classes: {
-    class_id: Types.ObjectId;
-    session_id: Types.ObjectId;
-    rollnumber: string;
-  }[];
+  academicStatus?: "active" | "passed_out" | "left_school";
+  exitDetails?: {
+    reason?: string;
+    date?: Date;
+    fromSessionId?: Types.ObjectId;
+    fromClassId?: Types.ObjectId;
+  };
 }
-export interface PopulatedStudent extends Omit<StudentDocument, "classes"> {
-  classes: {
-    class_id: Pick<ClassDocument, "_id" | "class_name">;
-    session_id: Pick<ISession, "_id" | "name">;
-    rollnumber: string;
-  }[];
-}
+
 const StudentSchema = new Schema<StudentDocument>(
   {
     name: { type: String, required: true },
@@ -27,18 +21,17 @@ const StudentSchema = new Schema<StudentDocument>(
     mobileNumber: { type: Number, required: true },
     adhaarNumber: { type: Number, required: true, unique: true },
     serialNumber: { type: Number, required: true, unique: true },
-    classes: [
-      {
-        class_id: { type: Schema.Types.ObjectId, ref: "Class", required: true },
-        session_id: {
-          type: Schema.Types.ObjectId,
-          ref: "Session",
-          required: true,
-        },
-
-        rollnumber: { type: String, required: true },
-      },
-    ],
+    academicStatus: {
+      type: String,
+      enum: ["active", "passed_out", "left_school"],
+      default: "active",
+    },
+    exitDetails: {
+      reason: { type: String },
+      date: { type: Date },
+      fromSessionId: { type: Schema.Types.ObjectId, ref: "Session" },
+      fromClassId: { type: Schema.Types.ObjectId, ref: "Class" },
+    },
     password: { type: String, required: true },
     bloodGroup: {
       type: String,
@@ -48,20 +41,19 @@ const StudentSchema = new Schema<StudentDocument>(
     dob: { type: Date },
     image_url: {
       type: String,
-      required: [true, "Video URL is required"],
+      required: [true, "Image URL is required"],
     },
     image_public_id: {
       type: String,
-      required: [true, "Video URL is required"],
+      required: [true, "Image public ID is required"],
     },
   },
   { timestamps: true }
 );
 
 StudentSchema.index({ name: 1 });
-StudentSchema.index(
-  { "classes.class_id": 1, "classes.rollnumber": 1 },
-  { unique: true }
-);
+StudentSchema.index({ mobileNumber: 1 });
+StudentSchema.index({ academicStatus: 1 });
+
 export const StudentModel: Model<StudentDocument> =
   models?.Student || model<StudentDocument>("Student", StudentSchema);
