@@ -43,7 +43,7 @@ export const PUT = route(
     const body = await req.json();
     const schema = z.object({
       jobId: z.string(),
-      status: z.enum(["CLASSES_COPIED", "STUDENTS_MAPPED"]).optional(),
+      status: z.enum(["SETUP", "CLASSES_COPIED", "STUDENTS_MAPPED"]).optional(),
       sourceClassId: z.string().optional(),
       targetClassId: z.string().nullable().optional(),
     });

@@ -119,6 +119,9 @@ export function useStartRolloverJob() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rollover-active-job"] });
     },
+    onError: (err: ApiError) => {
+      toast.error(err.message || "Failed to start rollover job");
+    },
   });
 }
 
@@ -129,6 +132,9 @@ export function useUpdateRolloverJobStatus() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rollover-active-job"] });
     },
+    onError: (err: ApiError) => {
+      toast.error(err.message || "Failed to update rollover job");
+    },
   });
 }
 
@@ -137,7 +143,13 @@ export function useCancelRolloverJob() {
   return useMutation({
     mutationFn: cancelRolloverJob,
     onSuccess: () => {
+      toast.info("Rollover job cancelled");
       queryClient.invalidateQueries({ queryKey: ["rollover-active-job"] });
+      queryClient.invalidateQueries({ queryKey: ["rollover-drafts-all"] });
+      queryClient.invalidateQueries({ queryKey: ["rollover-drafts"] });
+    },
+    onError: (err: ApiError) => {
+      toast.error(err.message || "Failed to cancel rollover job");
     },
   });
 }
@@ -163,7 +175,15 @@ export function useSaveRolloverDrafts() {
   return useMutation({
     mutationFn: saveRolloverDrafts,
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["rollover-drafts", variables.jobId, variables.sourceClassId] });
+      queryClient.invalidateQueries({
+        queryKey: ["rollover-drafts", variables.jobId, variables.sourceClassId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["rollover-drafts-all", variables.jobId],
+      });
+    },
+    onError: (err: ApiError) => {
+      toast.error(err.message || "Failed to save rollover drafts");
     },
   });
 }
@@ -174,6 +194,13 @@ export function useExecuteRolloverJob() {
     mutationFn: executeRolloverJob,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rollover-active-job"] });
+      queryClient.invalidateQueries({ queryKey: rolloverKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["rollover-drafts-all"] });
+      queryClient.invalidateQueries({ queryKey: ["classes"] });
+      queryClient.invalidateQueries({ queryKey: ["students"] });
+    },
+    onError: (err: ApiError) => {
+      toast.error(err.message || "Failed to execute rollover job");
     },
   });
 }

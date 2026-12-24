@@ -522,13 +522,13 @@ export default function RolloverPage() {
   );
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @md/main:gap-2.5">
       <PageHeader
         title="Session Rollover & Student Promotion"
         description="Clone class structures and transition students across academic years"
       >
         {/* Source & Target Session Selector in Header */}
-        <div className="flex items-center gap-2 bg-surface p-1 rounded-lg border border-border-subtle">
+        <div className="flex flex-wrap items-center gap-2 bg-surface p-1 rounded-lg border border-border-subtle w-full @2xl/main:w-auto">
           <div className="flex items-center gap-1.5 text-xs font-medium px-2">
             <span className="text-muted-foreground">From:</span>
             <Select value={sourceSessionId} onValueChange={setSourceSessionId}>
@@ -572,8 +572,8 @@ export default function RolloverPage() {
 
       {/* Main Tabs */}
       <Tabs defaultValue="classes" className="flex-1 flex flex-col min-h-0 overflow-hidden">
-        <div className="shrink-0 flex items-center justify-between border-b border-border-subtle pb-2">
-          <TabsList className="bg-surface">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2">
+          <TabsList className="bg-surface overflow-x-auto max-w-full">
             <TabsTrigger value="classes" className="text-xs flex items-center gap-1.5">
               <Copy className="w-3.5 h-3.5" />
               Step 1: Classes & Subjects Rollover
@@ -602,10 +602,10 @@ export default function RolloverPage() {
         <TabsContent value="classes" className="flex-1 min-h-0 overflow-y-auto mt-2 space-y-3 pr-0.5">
           <Card className="border-border-subtle bg-card shadow-2xs">
             <CardHeader className="pb-3 pt-4">
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex flex-col @2xl/main:flex-row @2xl/main:items-center justify-between gap-3">
+                <div className="min-w-0">
                   <CardTitle className="text-base font-bold flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-primary" />
+                    <Layers className="w-4 h-4 text-primary shrink-0" />
                     Copy Academic Structure ({sourceSessionName} &rarr; {targetSessionName})
                   </CardTitle>
                   <CardDescription className="text-xs">
@@ -615,7 +615,7 @@ export default function RolloverPage() {
 
                 <Button
                   size="sm"
-                  className="h-8 text-xs shadow-2xs"
+                  className="h-8 text-xs shadow-2xs w-full @2xl/main:w-auto shrink-0"
                   disabled={
                     copyClassesMutation.isPending ||
                     !sourceSessionId ||
@@ -642,7 +642,12 @@ export default function RolloverPage() {
                   No classes found in source session {sourceSessionName}.
                 </div>
               ) : (
-                <div className="rounded-lg border border-border-subtle overflow-hidden">
+                <div
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Classes rollover preview"
+                  className="rounded-lg border border-border-subtle overflow-x-auto"
+                >
                   <Table>
                     <TableHeader className="bg-surface">
                       <TableRow>
@@ -704,10 +709,10 @@ export default function RolloverPage() {
         </TabsContent>
 
         {/* TAB 2: STUDENT PROMOTION REGISTER */}
-        <TabsContent value="students" className="flex-1 min-h-0 flex gap-4 mt-2 overflow-hidden">
+        <TabsContent value="students" className="flex-1 min-h-0 flex flex-col @4xl/main:flex-row gap-3 @4xl/main:gap-4 mt-2 overflow-hidden">
           
           {/* LEFT COLUMN: Source Class Sidebar */}
-          <Card className="w-56 shrink-0 flex flex-col border-border-subtle bg-card shadow-2xs overflow-hidden">
+          <Card className="w-full @4xl/main:w-56 shrink-0 flex flex-col border-border-subtle bg-card shadow-2xs overflow-hidden max-h-44 @4xl/main:max-h-none">
             <div className="p-3 border-b border-border-subtle bg-surface/50">
               <h3 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-primary" />
@@ -765,7 +770,7 @@ export default function RolloverPage() {
             {/* Batch Actions & Default Target Bar */}
             <Card className="p-3 bg-card border-border-subtle shadow-2xs shrink-0">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-semibold text-foreground">Default Target Class:</span>
                   <Select
                     value={defaultTargetClassId}
@@ -787,7 +792,7 @@ export default function RolloverPage() {
                     </SelectContent>
                   </Select>
 
-                  <div className="w-px h-4 bg-border-subtle mx-1" />
+                  <div className="hidden @2xl/main:block w-px h-4 bg-border-subtle mx-1" />
 
                   <Button
                     variant="secondary"
@@ -827,7 +832,7 @@ export default function RolloverPage() {
                 </div>
 
                 {/* Quick Batch Actions */}
-                <div className="flex items-center gap-1.5 flex-wrap h-8">
+                <div className="flex items-center gap-1.5 flex-wrap min-h-8">
                   {selectedStudentIds.size > 0 ? (
                     <div className="flex items-center gap-1.5 animate-in fade-in zoom-in-95 duration-200">
                       <Badge variant="secondary" className="mr-1 text-[10px] px-1.5 h-6">
@@ -893,7 +898,12 @@ export default function RolloverPage() {
             </Card>
 
             {/* Student Roster Promotion Table */}
-            <div className="flex-1 min-h-0 overflow-y-auto border border-border-subtle rounded-lg bg-card shadow-2xs">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Student promotion register"
+              className="flex-1 min-h-0 overflow-y-auto overflow-x-auto border border-border-subtle rounded-lg bg-card shadow-2xs"
+            >
               {isCandidatesLoading ? (
                 <div className="p-8 text-center text-xs text-muted-foreground">
                   Loading students for promotion...
@@ -955,8 +965,8 @@ export default function RolloverPage() {
           </div>
 
           {/* Bottom Execution Bar */}
-          <Card className="p-2.5 bg-card border-border-subtle shadow-2xs shrink-0 flex items-center justify-between">
-            <div className="text-xs text-muted-foreground flex items-center gap-3">
+          <Card className="p-2.5 bg-card border-border-subtle shadow-2xs shrink-0 flex flex-col @2xl/main:flex-row @2xl/main:items-center justify-between gap-2.5">
+            <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>
                 Total Students: <strong className="text-foreground">{studentDrafts.length}</strong>
               </span>
@@ -1000,7 +1010,7 @@ export default function RolloverPage() {
 
             <Button
               size="sm"
-              className="h-8 text-xs font-semibold shadow-2xs"
+              className="h-8 text-xs font-semibold shadow-2xs w-full @2xl/main:w-auto shrink-0"
               disabled={
                 promoteStudentsMutation.isPending ||
                 studentDrafts.length === 0 ||
@@ -1020,7 +1030,7 @@ export default function RolloverPage() {
 
       {/* Summary Confirmation Modal */}
       <Dialog open={isConfirmModalOpen} onOpenChange={setIsConfirmModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="w-full max-w-[425px]">
           <DialogHeader>
             <DialogTitle>Confirm Promotions for {selectedSourceClassName}</DialogTitle>
             <DialogDescription>
