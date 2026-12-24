@@ -18,7 +18,7 @@ export default function TabulationPage() {
     ? searchParams.get("class_id")!
     : classes[0]?._id ?? "";
 
-  const { data: tabulation = [], isError, error, isLoading: isTabulationLoading } = useTabulation(classId);
+  const { data: tabulationData, isError, error, isLoading: isTabulationLoading } = useTabulation(classId);
 
   if (isError) {
     return (
@@ -30,10 +30,12 @@ export default function TabulationPage() {
   }
 
   const activeClass = classes.find((c) => c._id === classId);
-  const rankedStudents = rankStudents(tabulation, activeClass?.category);
+  const template = tabulationData?.template;
+  const students = tabulationData?.students ?? [];
+  const rankedStudents = rankStudents(students, template);
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5 print:h-auto print:overflow-visible">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @md/main:gap-2.5 print:h-auto print:overflow-visible">
       <div className="print:hidden shrink-0">
         <PageHeader
           title="Academic Tabulation Register"
@@ -43,10 +45,10 @@ export default function TabulationPage() {
         </PageHeader>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-4 sm:space-y-6 pr-0.5 print:overflow-visible print:h-auto print:flex-none">
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-4 @2xl/main:space-y-6 pr-0.5 print:overflow-visible print:h-auto print:flex-none">
         {isClassesLoading || isTabulationLoading ? (
           <div className="space-y-4">
-            <Card className="border-border-subtle bg-card p-4 sm:p-6 space-y-3">
+            <Card className="border-border-subtle bg-card p-4 @2xl/main:p-6 space-y-3">
               <div className="flex justify-between items-center border-b border-border-subtle pb-3">
                 <Skeleton className="h-5 w-52" />
                 <Skeleton className="h-4 w-28" />
@@ -60,27 +62,34 @@ export default function TabulationPage() {
           </div>
         ) : classes.length === 0 ? (
           <Card className="flex-1 min-h-0 border-dashed border-2 flex items-center justify-center p-8 text-center bg-card">
-            <CardContent className="text-center py-6 text-muted-foreground text-xs sm:text-sm">
+            <CardContent className="text-center py-6 text-muted-foreground text-xs @2xl/main:text-sm">
               No classes found for the active session. Add a class in Class Management first.
             </CardContent>
           </Card>
         ) : rankedStudents.length === 0 ? (
           <Card className="flex-1 min-h-0 border-dashed border-2 flex items-center justify-center p-8 text-center bg-card">
-            <CardContent className="text-center py-6 text-muted-foreground text-xs sm:text-sm">
+            <CardContent className="text-center py-6 text-muted-foreground text-xs @2xl/main:text-sm">
               No examination marks recorded for {activeClass?.class_name || "this class"} yet.
             </CardContent>
           </Card>
         ) : (
-          <div id="printArea" className="space-y-6 bg-background pb-6">
-            <section className="w-full py-2 flex justify-between items-center text-primary border-b border-border-subtle pb-2.5">
-              <h1 className="text-lg font-bold">
+          <div id="printArea" className="space-y-4 @2xl/main:space-y-6 bg-background pb-6">
+            <section className="w-full py-2 flex flex-wrap justify-between items-center gap-2 text-primary border-b border-border-subtle pb-2.5">
+              <h1 className="text-base @2xl/main:text-lg font-bold">
                 Academic Tabulation Sheet &mdash; {activeClass?.class_name || "Class"}
               </h1>
               <span className="text-xs text-muted-foreground">
                 Total Enrolled Students: {rankedStudents.length}
               </span>
             </section>
-            <TabulationTable students={rankedStudents} classCategory={activeClass?.category} />
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Academic tabulation table"
+              className="overflow-x-auto print:overflow-visible"
+            >
+              <TabulationTable students={rankedStudents} template={template} />
+            </div>
           </div>
         )}
       </div>

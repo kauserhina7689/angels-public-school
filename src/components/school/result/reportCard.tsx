@@ -2,12 +2,19 @@
 
 import React, { useState } from "react";
 import { studentResultType } from "@/types/school";
-import { getExamsForCategory, getGradeFromPercentage, getExamLabel } from "@/config/exams.config";
+import {
+  buildExamGroups,
+  buildLegacyTemplateDTO,
+  getGradeFromPercentage,
+  getSortedTemplateExams,
+  ResultTemplateDTO,
+} from "@/config/exams.config";
 import Image from "next/image";
 
 interface Props {
   student: studentResultType;
-  classCategory?: string;
+  template?: ResultTemplateDTO | null;
+  sessionName?: string;
 }
 
 interface SubjectTotals {
@@ -22,25 +29,30 @@ interface ExamTotal {
   percentage: string;
 }
 
-const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
-  // State for remarks
+const StudentReportCard: React.FC<Props> = ({ student, template, sessionName }) => {
   const [remarks, setRemarks] = useState<string>(
-    "Good academic performance. Shows consistent effort and improvement.",
+    "Good academic performance. Shows consistent effort and improvement."
   );
-  
   const [isEditingRemarks, setIsEditingRemarks] = useState(false);
 
-  // ✅ ORDERED exam types
-  const EXAM_CONFIG = getExamsForCategory(classCategory);
-  
-  const examTypes = Object.keys(EXAM_CONFIG);
+  const activeTemplate = template ?? buildLegacyTemplateDTO("", "Standard");
+  const exams = getSortedTemplateExams(activeTemplate);
+  const includedKeySet = new Set(exams.filter((e) => e.includeInTotal !== false).map((e) => e.key));
+  const { hasGroups, segments } = buildExamGroups(exams);
+  const cols = activeTemplate.columns;
+  const rules = activeTemplate.rules;
+  const showGroupSubtotals = hasGroups && cols.showGroupSubtotals;
+  const perExamColSpan = cols.showMaxMarksPerExam ? 2 : 1;
 
   // ---------------- SUBJECT TOTAL ----------------
-  const calculateSubjectTotal = (subject: studentResultType["subjectMarks"][string]): SubjectTotals => {
+  const calculateSubjectTotal = (
+    subject: studentResultType["subjectMarks"][string]
+  ): SubjectTotals => {
     let totalObtained = 0;
     let totalMax = 0;
 
-    Object.values(subject.exam).forEach((exam) => {
+    Object.entries(subject.exam).forEach(([examKey, exam]) => {
+      if (!includedKeySet.has(examKey) || exam.max === 0) return;
       totalObtained += exam.obtained;
       totalMax += exam.max;
     });
@@ -58,9 +70,9 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
     let totalMax = 0;
 
     Object.values(student.subjectMarks).forEach((subject) => {
-      // Exclude grade subjects from grand total
-      if (subject.evaluationType === "grade") return;
-      Object.values(subject.exam).forEach((exam) => {
+      if (rules.excludeGradeSubjectsFromTotal && subject.evaluationType === "grade") return;
+      Object.entries(subject.exam).forEach(([examKey, exam]) => {
+        if (!includedKeySet.has(examKey) || exam.max === 0) return;
         totalObtained += exam.obtained;
         totalMax += exam.max;
       });
@@ -73,24 +85,24 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
     };
   };
 
-  // ---------------- EXAM TOTAL ----------------
+  // ---------------- EXAM TOTALS ----------------
   const calculateExamTotals = (): Record<string, ExamTotal> => {
     const totals: Record<string, ExamTotal> = {};
 
-    examTypes.forEach((examType) => {
+    exams.forEach((examDef) => {
       let obtained = 0;
       let max = 0;
 
       Object.values(student.subjectMarks).forEach((subject) => {
-        // Exclude grade subjects from exam totals
-        if (subject.evaluationType === "grade") return;
-        if (subject.exam[examType]) {
-          obtained += subject.exam[examType].obtained;
-          max += subject.exam[examType].max;
+        if (rules.excludeGradeSubjectsFromTotal && subject.evaluationType === "grade") return;
+        const entry = subject.exam[examDef.key];
+        if (entry && entry.max > 0) {
+          obtained += entry.obtained;
+          max += entry.max;
         }
       });
 
-      totals[examType] = {
+      totals[examDef.key] = {
         obtained,
         max,
         percentage: max > 0 ? ((obtained / max) * 100).toFixed(1) : "0.0",
@@ -100,27 +112,24 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
     return totals;
   };
 
-  
-
   const grandTotal = calculateGrandTotal();
   const examTotals = calculateExamTotals();
-  const isPass = Number(grandTotal.percentage) >= 33;
+  const passThreshold = rules.passPercentage ?? 33;
+  const isPass = Number(grandTotal.percentage) >= passThreshold;
 
-  // Capitalize helper function
   const capitalizeWords = (str: string) => {
     if (!str) return "—";
     return str.replace(/\b\w/g, (char) => char.toUpperCase());
   };
 
   return (
-    <div className="w-[210mm] outline-4 relative z-10 font-sans min-h-[297mm] mx-auto bg-white  p-6 text-[12px] leading-tight break-after-page print:border-none ">
+    <div className="w-[210mm] outline-4 relative z-10 font-sans min-h-[297mm] mx-auto bg-white p-6 text-[12px] leading-tight break-after-page print:border-none">
       {/* ================= SCHOOL HEADER TABLE ================= */}
-      <table className="w-full border-collapse  border-8 border-red-700 border-b-0  z-10">
+      <table className="w-full border-collapse border-8 border-red-700 border-b-0 z-10">
         <tbody>
           <tr>
-            {/* Left Logo Placeholder */}
             <td className="w-24 align-middle border border-black p-2 text-center">
-              <div className="h-20 relative flex items-center justify-center text-xs text-gray-400 ">
+              <div className="h-20 relative flex items-center justify-center text-xs text-gray-400">
                 <Image
                   className="object-contain"
                   src={"/logo.png"}
@@ -130,7 +139,6 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
               </div>
             </td>
 
-            {/* School Info */}
             <td className="border border-black p-3 text-center">
               <h1 className="text-3xl font-bold text-red-700 uppercase tracking-wide">
                 ANGELS PUBLIC SCHOOL
@@ -145,26 +153,13 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
               </p>
             </td>
 
-            {/* Right Logo Placeholder - Now Student Photo */}
-            <td className="w-24 align-middle border border-black p-2 text-center">
-              {/* {student.image_url ? (
-                <img
-                  src={student.image_url}
-                  alt={student.name}
-                  className="h-20 w-auto object-cover border border-black"
-                />
-              ) : (
-                <div className="h-20 w-20 flex items-center justify-center text-xs text-gray-400 border border-black">
-                  STUDENT PHOTO
-                </div>
-              )} */}
-            </td>
+            <td className="w-24 align-middle border border-black p-2 text-center"></td>
           </tr>
         </tbody>
       </table>
 
       {/* ================= REPORT TITLE ================= */}
-      <table className="w-full border-collapse border-8 border-red-700 border-y-0  z-10">
+      <table className="w-full border-collapse border-8 border-red-700 border-y-0 z-10">
         <tbody>
           <tr>
             <td className="border border-black p-2 text-center border-t-0">
@@ -172,52 +167,42 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
                 ACADEMIC RECORD
               </h2>
               <p className="text-xs text-gray-600">
-                ACADEMIC SESSION: 2025–2026
+                ACADEMIC SESSION: {sessionName || "—"}
               </p>
             </td>
           </tr>
         </tbody>
       </table>
 
-      {/* ================= STUDENT INFORMATION - THREE COLUMN LAYOUT ================= */}
+      {/* ================= STUDENT INFORMATION ================= */}
       <table className="w-full border-collapse z-10 border-8 border-red-700 border-y-0">
         <tbody>
           <tr>
-            {/* Column 1 - Personal Information */}
             <td className="border border-black p-2 align-top border-t-0">
               <table className="w-full text-xs border-collapse">
                 <tbody>
                   <tr>
                     <td className="py-1 font-semibold w-28">STUDENT NAME:</td>
-                    <td className="py-1">
-                      {capitalizeWords(student.name || "—")}
-                    </td>
+                    <td className="py-1">{capitalizeWords(student.name || "—")}</td>
                   </tr>
                   <tr>
                     <td className="py-1 font-semibold">FATHER&apos;S NAME:</td>
-                    <td className="py-1">
-                      {capitalizeWords(student.fatherName || "—")}
-                    </td>
+                    <td className="py-1">{capitalizeWords(student.fatherName || "—")}</td>
                   </tr>
                   <tr>
                     <td className="py-1 font-semibold">MOTHER&apos;S NAME:</td>
-                    <td className="py-1">
-                      {capitalizeWords(student.motherName || "—")}
-                    </td>
+                    <td className="py-1">{capitalizeWords(student.motherName || "—")}</td>
                   </tr>
                   <tr>
                     <td className="py-1 font-semibold">DATE OF BIRTH:</td>
                     <td className="py-1">
-                      {student.dob
-                        ? new Date(student.dob).toLocaleDateString("en-IN")
-                        : "—"}
+                      {student.dob ? new Date(student.dob).toLocaleDateString("en-IN") : "—"}
                     </td>
                   </tr>
                 </tbody>
               </table>
             </td>
 
-            {/* Column 2 - Academic Information */}
             <td className="border border-black p-2 align-top border-t-0">
               <table className="w-full text-xs border-collapse">
                 <tbody>
@@ -239,7 +224,6 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
               </table>
             </td>
 
-            {/* Column 3 - Contact Information */}
             <td className="border border-black p-2 align-top border-t-0">
               <table className="w-full text-xs border-collapse">
                 <tbody>
@@ -250,9 +234,7 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
                   <tr>
                     <td className="py-1 font-semibold">BLOOD GROUP:</td>
                     <td className="py-1">
-                      {student.bloodGroup
-                        ? student.bloodGroup.toUpperCase()
-                        : "—"}
+                      {student.bloodGroup ? student.bloodGroup.toUpperCase() : "—"}
                     </td>
                   </tr>
                   <tr className="items-start">
@@ -271,45 +253,133 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
       {/* ================= SCHOLASTIC PERFORMANCE TABLE ================= */}
       <table className="w-full border-collapse text-xs z-10 border-8 border-red-700 border-y-0">
         <thead>
-          <tr>
-            <th className="border border-black p-2 text-left font-semibold border-t-0">
-              SUBJECT
-            </th>
-            {examTypes.map((examType) => (
+          {hasGroups && (
+            <tr>
               <th
-                key={examType}
-                className="border border-black p-2 text-center font-semibold border-t-0"
-                colSpan={2}
+                className="border border-black p-2 text-left font-semibold border-t-0"
+                rowSpan={cols.showMaxMarksPerExam ? 3 : 2}
               >
-                {getExamLabel(examType, classCategory).toUpperCase()}
+                SUBJECT
               </th>
-            ))}
-            <th
-              className="border border-black p-2 text-center font-semibold border-t-0"
-              colSpan={2}
-            >
-              TOTAL
-            </th>
-          </tr>
+              {segments.map((seg, sIdx) => {
+                if (seg.group) {
+                  const span = seg.exams.length * perExamColSpan + (showGroupSubtotals ? 1 : 0);
+                  return (
+                    <th
+                      key={`grp-${sIdx}`}
+                      colSpan={span}
+                      className="border border-black p-1.5 text-center font-bold border-t-0 bg-gray-100"
+                    >
+                      {seg.group.toUpperCase()}
+                    </th>
+                  );
+                }
+                return (
+                  <th
+                    key={`ung-${seg.exams[0].key}`}
+                    colSpan={perExamColSpan}
+                    rowSpan={cols.showMaxMarksPerExam ? 2 : 1}
+                    className="border border-black p-2 text-center font-semibold border-t-0"
+                  >
+                    {(seg.exams[0].shortLabel || seg.exams[0].label).toUpperCase()}
+                  </th>
+                );
+              })}
+              {cols.showSubjectTotal && (
+                <th
+                  className="border border-black p-2 text-center font-semibold border-t-0"
+                  colSpan={cols.showMaxMarksPerExam ? 2 : 1}
+                  rowSpan={cols.showMaxMarksPerExam ? 2 : 1}
+                >
+                  TOTAL
+                </th>
+              )}
+              {cols.showSubjectGrade && (
+                <th
+                  className="border border-black p-2 text-center font-semibold border-t-0"
+                  rowSpan={cols.showMaxMarksPerExam ? 3 : 2}
+                >
+                  GRADE
+                </th>
+              )}
+            </tr>
+          )}
           <tr>
-            <th className="border border-black p-1 text-[10px] font-semibold text-left"></th>
-            {examTypes.map((examType) => (
-              <React.Fragment key={examType}>
-                <th className="border border-black p-1 text-center text-[10px] font-semibold">
-                  MAX
-                </th>
-                <th className="border border-black p-1 text-center text-[10px] font-semibold">
-                  OBT
-                </th>
+            {!hasGroups && (
+              <th className="border border-black p-2 text-left font-semibold border-t-0">
+                SUBJECT
+              </th>
+            )}
+            {segments.map((seg, sIdx) => (
+              <React.Fragment key={`hdr-${sIdx}`}>
+                {seg.exams.map((examDef) => {
+                  if (hasGroups && !seg.group) return null;
+                  return (
+                    <th
+                      key={examDef.key}
+                      className="border border-black p-2 text-center font-semibold border-t-0"
+                      colSpan={perExamColSpan}
+                    >
+                      {(hasGroups ? examDef.shortLabel || examDef.label : examDef.label).toUpperCase()}
+                    </th>
+                  );
+                })}
+                {seg.group && showGroupSubtotals && (
+                  <th
+                    className="border border-black p-1 text-center font-semibold text-[10px] border-t-0 bg-gray-50"
+                    rowSpan={cols.showMaxMarksPerExam ? 2 : 1}
+                  >
+                    SUB
+                    <br />
+                    TOT
+                  </th>
+                )}
               </React.Fragment>
             ))}
-            <th className="border border-black p-1 text-center text-[10px] font-semibold">
-              MAX
-            </th>
-            <th className="border border-black p-1 text-center text-[10px] font-semibold">
-              OBT
-            </th>
+            {!hasGroups && cols.showSubjectTotal && (
+              <th
+                className="border border-black p-2 text-center font-semibold border-t-0"
+                colSpan={cols.showMaxMarksPerExam ? 2 : 1}
+              >
+                TOTAL
+              </th>
+            )}
+            {!hasGroups && cols.showSubjectGrade && (
+              <th
+                className="border border-black p-2 text-center font-semibold border-t-0"
+                rowSpan={cols.showMaxMarksPerExam ? 2 : 1}
+              >
+                GRADE
+              </th>
+            )}
           </tr>
+          {cols.showMaxMarksPerExam && (
+            <tr>
+              {!hasGroups && (
+                <th className="border border-black p-1 text-[10px] font-semibold text-left"></th>
+              )}
+              {exams.map((examDef) => (
+                <React.Fragment key={`mm-${examDef.key}`}>
+                  <th className="border border-black p-1 text-center text-[10px] font-semibold">
+                    MAX
+                  </th>
+                  <th className="border border-black p-1 text-center text-[10px] font-semibold">
+                    OBT
+                  </th>
+                </React.Fragment>
+              ))}
+              {cols.showSubjectTotal && (
+                <>
+                  <th className="border border-black p-1 text-center text-[10px] font-semibold">
+                    MAX
+                  </th>
+                  <th className="border border-black p-1 text-center text-[10px] font-semibold">
+                    OBT
+                  </th>
+                </>
+              )}
+            </tr>
+          )}
         </thead>
         <tbody>
           {Object.entries(student.subjectMarks).map(([key, subject]) => {
@@ -319,74 +389,173 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
                 <td className="border border-black p-2 font-medium">
                   {subject.subject_name.toUpperCase()}
                 </td>
-                {examTypes.map((examType) => (
-                  <React.Fragment key={`${key}-${examType}`}>
-                    <td className="border border-black p-2 text-center">
-                      {subject.exam[examType]?.max ?? "-"}
+                {segments.map((seg, sIdx) => {
+                  let grpObt = 0;
+                  let grpMax = 0;
+                  return (
+                    <React.Fragment key={`${key}-seg-${sIdx}`}>
+                      {seg.exams.map((examDef) => {
+                        const entry = subject.exam[examDef.key];
+                        const isNotApplicable = entry?.max === 0;
+                        if (entry && !isNotApplicable && examDef.includeInTotal !== false) {
+                          grpObt += entry.obtained;
+                          grpMax += entry.max;
+                        }
+                        return (
+                          <React.Fragment key={`${key}-${examDef.key}`}>
+                            {cols.showMaxMarksPerExam && (
+                              <td className="border border-black p-2 text-center">
+                                {isNotApplicable ? "—" : entry?.max ?? "-"}
+                              </td>
+                            )}
+                            <td className="border border-black p-2 text-center font-bold">
+                              {!isNotApplicable && entry?.obtained !== undefined
+                                ? subject.evaluationType === "grade"
+                                  ? getGradeFromPercentage(
+                                      (entry.obtained / (entry.max || 1)) * 100,
+                                      rules.gradingScale
+                                    )
+                                  : entry.obtained
+                                : "—"}
+                            </td>
+                          </React.Fragment>
+                        );
+                      })}
+                      {seg.group && showGroupSubtotals && (
+                        <td className="border border-black p-2 text-center font-semibold bg-gray-50">
+                          {subject.evaluationType === "grade"
+                            ? getGradeFromPercentage(
+                                grpMax > 0 ? (grpObt / grpMax) * 100 : 0,
+                                rules.gradingScale
+                              )
+                            : grpObt}
+                        </td>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+                {cols.showSubjectTotal && (
+                  <>
+                    {cols.showMaxMarksPerExam && (
+                      <td className="border border-black p-2 text-center">
+                        {subject.evaluationType === "grade" ? "—" : totals.totalMax}
+                      </td>
+                    )}
+                    <td className="border border-black p-2 text-center font-semibold">
+                      {subject.evaluationType === "grade"
+                        ? getGradeFromPercentage(Number(totals.percentage), rules.gradingScale)
+                        : totals.totalObtained}
                     </td>
-                    <td className="border border-black p-2 text-center font-bold">
-    {subject.exam[examType]?.obtained !== undefined ? (
-      subject.evaluationType === "grade" 
-        ? getGradeFromPercentage((subject.exam[examType].obtained / (subject.exam[examType].max || 1)) * 100)
-        : subject.exam[examType].obtained
-    ) : "—"}
-  </td>
-                  </React.Fragment>
-                ))}
-                <td className="border border-black p-2 text-center">
-    {subject.evaluationType === "grade" ? "—" : totals.totalMax}
-  </td>
-                <td className="border border-black p-2 text-center font-semibold">
-    {subject.evaluationType === "grade" 
-      ? getGradeFromPercentage(Number(totals.percentage))
-      : totals.totalObtained}
-  </td>
+                  </>
+                )}
+                {cols.showSubjectGrade && (
+                  <td className="border border-black p-2 text-center font-semibold">
+                    {getGradeFromPercentage(Number(totals.percentage), rules.gradingScale)}
+                  </td>
+                )}
               </tr>
             );
           })}
 
           {/* Grand Total Row */}
-          <tr className="font-bold">
-            <td className="border border-black p-2">GRAND TOTAL</td>
-            {examTypes.map((examType) => (
-              <React.Fragment key={examType}>
-                <td className="border text-red-500 border-black p-2 text-center">
-                  {examTotals[examType].max}
-                </td>
+          {cols.showExamTotalsRow && (
+            <tr className="font-bold">
+              <td className="border border-black p-2">GRAND TOTAL</td>
+              {segments.map((seg, sIdx) => {
+                let grpObt = 0;
+                let grpMax = 0;
+                return (
+                  <React.Fragment key={`gt-seg-${sIdx}`}>
+                    {seg.exams.map((examDef) => {
+                      if (examDef.includeInTotal !== false) {
+                        grpObt += examTotals[examDef.key].obtained;
+                        grpMax += examTotals[examDef.key].max;
+                      }
+                      return (
+                        <React.Fragment key={`gt-${examDef.key}`}>
+                          {cols.showMaxMarksPerExam && (
+                            <td className="border text-red-500 border-black p-2 text-center">
+                              {examTotals[examDef.key].max}
+                            </td>
+                          )}
+                          <td className="border border-black text-red-500 p-2 text-center">
+                            {examTotals[examDef.key].obtained}
+                          </td>
+                        </React.Fragment>
+                      );
+                    })}
+                    {seg.group && showGroupSubtotals && (
+                      <td className="border border-black text-red-500 p-2 text-center bg-gray-50">
+                        {grpObt}
+                        {cols.showMaxMarksPerExam ? `/${grpMax}` : ""}
+                      </td>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+              {cols.showSubjectTotal && (
+                <>
+                  {cols.showMaxMarksPerExam && (
+                    <td className="border border-black text-red-500 p-2 text-center">
+                      {grandTotal.totalMax}
+                    </td>
+                  )}
+                  <td className="border border-black text-red-500 p-2 text-center">
+                    {grandTotal.totalObtained}
+                  </td>
+                </>
+              )}
+              {cols.showSubjectGrade && (
                 <td className="border border-black text-red-500 p-2 text-center">
-                  {examTotals[examType].obtained}
+                  {getGradeFromPercentage(Number(grandTotal.percentage), rules.gradingScale)}
                 </td>
-              </React.Fragment>
-            ))}
-            <td className="border border-black text-red-500 p-2 text-center">
-              {grandTotal.totalMax}
-            </td>
-            <td className="border border-black text-red-500 p-2 text-center">
-              {grandTotal.totalObtained}
-            </td>
-          </tr>
+              )}
+            </tr>
+          )}
 
-          {/* Percentage Row for Each Examination */}
-          <tr>
-            <td className="border border-black p-2 font-semibold text-xs">
-              PERCENTAGE (%)
-            </td>
-            {examTypes.map((examType) => (
-              <td
-                key={`${examType}-percentage`}
-                colSpan={2}
-                className="border text-red-500 border-black p-2 text-right font-medium"
-              >
-                {examTotals[examType].percentage}%
-              </td>
-            ))}
-            <td
-              colSpan={2}
-              className="border text-red-500 border-black p-2 text-right font-semibold"
-            >
-              {grandTotal.percentage}%
-            </td>
-          </tr>
+          {/* Percentage Row */}
+          {cols.showExamPercentageRow && (
+            <tr>
+              <td className="border border-black p-2 font-semibold text-xs">PERCENTAGE (%)</td>
+              {segments.map((seg, sIdx) => {
+                let grpObt = 0;
+                let grpMax = 0;
+                return (
+                  <React.Fragment key={`pct-seg-${sIdx}`}>
+                    {seg.exams.map((examDef) => {
+                      if (examDef.includeInTotal !== false) {
+                        grpObt += examTotals[examDef.key].obtained;
+                        grpMax += examTotals[examDef.key].max;
+                      }
+                      return (
+                        <td
+                          key={`${examDef.key}-percentage`}
+                          colSpan={perExamColSpan}
+                          className="border text-red-500 border-black p-2 text-right font-medium"
+                        >
+                          {examTotals[examDef.key].percentage}%
+                        </td>
+                      );
+                    })}
+                    {seg.group && showGroupSubtotals && (
+                      <td className="border text-red-500 border-black p-2 text-right font-medium bg-gray-50">
+                        {grpMax > 0 ? ((grpObt / grpMax) * 100).toFixed(1) : "0.0"}%
+                      </td>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+              {cols.showSubjectTotal && (
+                <td
+                  colSpan={cols.showMaxMarksPerExam ? 2 : 1}
+                  className="border text-red-500 border-black p-2 text-right font-semibold"
+                >
+                  {grandTotal.percentage}%
+                </td>
+              )}
+              {cols.showSubjectGrade && <td className="border border-black p-2"></td>}
+            </tr>
+          )}
         </tbody>
       </table>
 
@@ -394,62 +563,63 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
       <table className="w-full border-collapse z-10 border-8 border-red-700 border-y-0">
         <tbody>
           <tr>
-            <th className="border border-black p-2 text-left font-semibold w-1/2 border-t-0">
+            <th
+              className={`border border-black p-2 text-left font-semibold border-t-0 ${
+                cols.showAttendance ? "w-1/2" : "w-full"
+              }`}
+            >
               RESULT SUMMARY
             </th>
-            <th className="border border-black p-2 text-left font-semibold w-1/2 border-t-0">
-              ATTENDANCE RECORD
-              
-            </th>
+            {cols.showAttendance && (
+              <th className="border border-black p-2 text-left font-semibold w-1/2 border-t-0">
+                ATTENDANCE RECORD
+              </th>
+            )}
           </tr>
           <tr>
             <td className="border border-black p-2 align-top">
               <table className="w-full text-xs border-collapse">
                 <tbody>
                   <tr>
-                    <td className="py-1 font-semibold w-36">
-                      OVERALL PERCENTAGE:
-                    </td>
-                    <td className="py-1 text-red-500 font-bold">
-                      {grandTotal.percentage}%
-                    </td>
+                    <td className="py-1 font-semibold w-36">OVERALL PERCENTAGE:</td>
+                    <td className="py-1 text-red-500 font-bold">{grandTotal.percentage}%</td>
                   </tr>
                   <tr>
                     <td className="py-1 font-semibold">RESULT:</td>
                     <td className="py-1">
-                      <span
-                        className={`font-bold ${isPass ? "text-green-700" : "text-red-700"}`}
-                      >
+                      <span className={`font-bold ${isPass ? "text-green-700" : "text-red-700"}`}>
                         {isPass ? "PASS" : "FAIL"}
                       </span>
                       {!isPass && (
-                        <span className="text-red-500 ml-2">(BELOW 33%)</span>
+                        <span className="text-red-500 ml-2">(BELOW {passThreshold}%)</span>
                       )}
                     </td>
                   </tr>
-
-                  <tr>
-                    <td className="py-1 font-semibold">POSITION:</td>
-                    <td className="py-1 font-bold text-red-500">
-                      {student.rank === 1
-                        ? "1st"
-                        : student.rank === 2
+                  {cols.showPosition && (
+                    <tr>
+                      <td className="py-1 font-semibold">POSITION:</td>
+                      <td className="py-1 font-bold text-red-500">
+                        {student.rank === 1
+                          ? "1st"
+                          : student.rank === 2
                           ? "2nd"
                           : student.rank === 3
-                            ? "3rd"
-                            : "Passed"}
-                    </td>
-                  </tr>
+                          ? "3rd"
+                          : isPass
+                          ? "Passed"
+                          : "—"}
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </td>
-            <td className="border border-black p-2 align-top">
-              <table className="w-full text-xs border-collapse">
+            {cols.showAttendance && (
+              <td className="border border-black p-2 align-top">
+                <table className="w-full text-xs border-collapse">
                   <tbody>
                     <tr>
-                      <td className="py-1 font-semibold w-32">
-                        TOTAL WORKING DAYS:
-                      </td>
+                      <td className="py-1 font-semibold w-32">TOTAL WORKING DAYS:</td>
                       <td className="py-1 text-red-500">
                         {student.attendance?.totalWorkingDays ?? 0}
                       </td>
@@ -468,32 +638,33 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
                     </tr>
                   </tbody>
                 </table>
-            </td>
+              </td>
+            )}
           </tr>
         </tbody>
       </table>
 
       {/* ================= REMARKS TABLE ================= */}
-      <table className="w-full border-collapse z-10 border-8 border-red-700 border-y-0">
-        <tbody>
-          <tr>
-            <th className="border border-black p-2 text-left font-semibold border-t-0">
-              TEACHER&apos;S REMARKS :{" "}
-              <span className="text-xs italic text-gray-700">
-                {remarks || "NO REMARKS PROVIDED"}
-              </span>
-              <button
-                onClick={() => setIsEditingRemarks(!isEditingRemarks)}
-                className="ml-2 text-[10px] border border-black px-2 py-0.5 rounded hover:bg-gray-50 print:hidden"
-              >
-                {isEditingRemarks ? "SAVE" : "EDIT"}
-              </button>
-            </th>
-          </tr>
-          {isEditingRemarks && (
+      {cols.showRemarks && (
+        <table className="w-full border-collapse z-10 border-8 border-red-700 border-y-0">
+          <tbody>
             <tr>
-              <td className="border border-black p-3 border-t-0">
-                {
+              <th className="border border-black p-2 text-left font-semibold border-t-0">
+                TEACHER&apos;S REMARKS :{" "}
+                <span className="text-xs italic text-gray-700">
+                  {remarks || "NO REMARKS PROVIDED"}
+                </span>
+                <button
+                  onClick={() => setIsEditingRemarks(!isEditingRemarks)}
+                  className="ml-2 text-[10px] border border-black px-2 py-0.5 rounded hover:bg-gray-50 print:hidden"
+                >
+                  {isEditingRemarks ? "SAVE" : "EDIT"}
+                </button>
+              </th>
+            </tr>
+            {isEditingRemarks && (
+              <tr>
+                <td className="border border-black p-3 border-t-0">
                   <div>
                     <textarea
                       value={remarks}
@@ -503,9 +674,7 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
                       placeholder="ENTER REMARKS ABOUT STUDENT'S PERFORMANCE..."
                     />
                     <div className="mt-2">
-                      <p className="text-[10px] text-gray-500 mb-1">
-                        QUICK SUGGESTIONS:
-                      </p>
+                      <p className="text-[10px] text-gray-500 mb-1">QUICK SUGGESTIONS:</p>
                       <div className="flex flex-wrap gap-1">
                         {[
                           "Excellent performance! Keep it up.",
@@ -527,12 +696,12 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
                       </div>
                     </div>
                   </div>
-                }
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      )}
 
       {/* ================= SIGNATURE TABLE ================= */}
       <table className="w-full border-collapse z-10 border-8 border-red-700 border-t-0">
@@ -559,12 +728,7 @@ const StudentReportCard: React.FC<Props> = ({ student, classCategory }) => {
 
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
         <div className="relative w-125 aspect-square opacity-10">
-          <Image
-            className="object-contain"
-            src={"/logo.png"}
-            alt={student.name}
-            fill
-          />
+          <Image className="object-contain" src={"/logo.png"} alt={student.name} fill />
         </div>
       </div>
     </div>

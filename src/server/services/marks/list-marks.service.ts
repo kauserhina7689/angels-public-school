@@ -1,10 +1,11 @@
 import mongoose from "mongoose";
-import { getExamMaxMarks, isExamValidForCategory } from "@/config/exams.config";
+import { resolveSubjectExamMaxMarks } from "@/config/exams.config";
 import { ClassModel } from "@/server/DB/models/Class";
 import { ClassStudentRelationModel } from "@/server/DB/models/ClassStudentRelation";
 import { MarksModel } from "@/server/DB/models/marks";
 import { ListMarksQuery } from "@/server/validators/marks.validator";
 import { AppError, HttpStatus } from "@/server/http/errors";
+import { resolveClassResultTemplate } from "@/server/services/result-template/resolve-class-template.service";
 
 export interface MarkRow {
   student_id: string;
@@ -56,15 +57,18 @@ export async function listMarksService({ classname, subject, exam }: ListMarksQu
     throw new AppError("No students found for the selected class.", HttpStatus.NOT_FOUND);
   }
 
-  if (!isExamValidForCategory(exam, cls.category)) {
+  const template = await resolveClassResultTemplate(cls);
+  const examConfig = template.exams.find((e) => e.key === exam);
+  if (!examConfig) {
     throw new AppError(
-      `Exam "${exam}" is not valid for class category "${cls.category}".`,
+      `Exam "${exam}" is not configured in result template "${template.name}".`,
       HttpStatus.BAD_REQUEST,
-      [{ field: "exam", message: `Not a valid exam for this class's category.` }]
+      [{ field: "exam", message: "Not a valid exam for this class's result format." }]
     );
   }
 
-  const max = getExamMaxMarks(exam, cls.category);
+  const subjectDoc = cls.subjects?.find((s) => s._id?.toString() === subject);
+  const max = resolveSubjectExamMaxMarks(template, subjectDoc, exam);
 
   const existingMarks = await MarksModel.find({
     examType: exam,
@@ -84,7 +88,7 @@ export async function listMarksService({ classname, subject, exam }: ListMarksQu
           name: student.name,
           rollNumber: student.rollnumber,
           obtained: existing.obtained,
-          max: existing.max,
+          max,
           absent: existing.absent,
         }
       : {

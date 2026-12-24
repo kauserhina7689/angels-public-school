@@ -55,6 +55,7 @@ export interface attendanceType {
 export interface ClassType {
   class_name: string;
   category?: "PrePrimary" | "Standard";
+  resultTemplateId?: Types.ObjectId;
   students: Types.ObjectId[];
   session: Types.ObjectId;
   teacherIds?: Types.ObjectId[];

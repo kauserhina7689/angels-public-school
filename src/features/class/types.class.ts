@@ -4,10 +4,17 @@ export interface ClassSummary {
   session: string;
   class_name: string;
   category: "PrePrimary" | "Standard";
+  resultTemplateId?: string;
   teacherIds: string[];
   _id: string;
   students: string[];
-  subjects: { name: string; evaluationType: "number" | "grade"; isOptional?: boolean; _id: string }[];
+  subjects: {
+    name: string;
+    evaluationType: "number" | "grade";
+    isOptional?: boolean;
+    examMaxMarks?: Record<string, number>;
+    _id: string;
+  }[];
 }
 
 export interface PopulatedClassStudent {

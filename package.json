@@ -11,7 +11,9 @@
     "seed:admin": "tsx --env-file=.env scripts/seed-admin.ts",
     "db:indexes": "tsx --env-file=.env scripts/sync-indexes.ts",
     "db:clone": "tsx scripts/clone-db.ts",
-    "db:migrate-junction": "tsx --env-file=.env scripts/migrate-to-junction.ts"
+    "db:backup": "tsx --env-file=.env scripts/backup-db.ts",
+    "db:migrate-junction": "tsx --env-file=.env scripts/migrate-to-junction.ts",
+    "db:backfill-result-templates": "tsx --env-file=.env scripts/backfill-result-templates.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.1",

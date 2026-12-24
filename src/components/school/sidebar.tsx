@@ -28,6 +28,7 @@ import {
   ScrollText,
   ArrowRightLeft,
   ListOrdered,
+  SlidersHorizontal,
 } from "lucide-react";
 import NavLink from "../common/NavBarLink";
 import { SessionSwitcher } from "./session-switcher";
@@ -129,6 +130,15 @@ export const getMenuGroups = (role?: string) => [
         href: "/school/tabulation",
         icon: ScrollText,
       },
+      ...(role === "admin"
+        ? [
+            {
+              title: "Result Formats",
+              href: "/school/result-templates",
+              icon: SlidersHorizontal,
+            },
+          ]
+        : []),
     ],
   },
   ...(role === "admin" || role === "accountant"

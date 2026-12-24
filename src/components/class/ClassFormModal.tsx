@@ -26,12 +26,14 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useIsModalOpen, useModal, useModalProps } from "@/stores/modal.store";
 import { classFormSchema, ClassFormData, useSaveClass } from "@/features/class";
+import { useResultTemplates } from "@/features/result-templates";
 import { useUsers } from "@/features/users";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const EMPTY_VALUES: ClassFormData = {
   class_name: "",
   category: "Standard",
+  resultTemplateId: "",
   teacherIds: [],
   _id: "new",
   subjects: [
@@ -66,7 +68,11 @@ export function ClassFormModal() {
   });
 
   const { data: users = [] } = useUsers();
+  const { data: resultTemplates = [] } = useResultTemplates();
   const teachers = users.filter((u) => u.role === "teacher" && u.isActive);
+
+  const selectedTemplateId = form.watch("resultTemplateId");
+  const selectedTemplate = resultTemplates.find((t) => t._id === selectedTemplateId);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -75,10 +81,26 @@ export function ClassFormModal() {
 
   useEffect(() => {
     if (!isOpen) return;
+    const defaultTpl = resultTemplates.find((t) => t.isDefault) || resultTemplates[0];
     form.reset(
       cls
-        ? { class_name: cls.class_name, category: cls.category || "Standard", teacherIds: cls.teacherIds || [], subjects: cls.subjects.map(s => ({...s, evaluationType: s.evaluationType || "number", isOptional: s.isOptional || false})), _id: cls._id }
-        : EMPTY_VALUES
+        ? {
+            class_name: cls.class_name,
+            category: cls.category || "Standard",
+            resultTemplateId: cls.resultTemplateId || "",
+            teacherIds: cls.teacherIds || [],
+            subjects: cls.subjects.map((s) => ({
+              ...s,
+              evaluationType: s.evaluationType || "number",
+              isOptional: s.isOptional || false,
+              examMaxMarks: s.examMaxMarks ? { ...s.examMaxMarks } : undefined,
+            })),
+            _id: cls._id,
+          }
+        : {
+            ...EMPTY_VALUES,
+            resultTemplateId: defaultTpl?._id || "",
+          }
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, cls]);
@@ -161,7 +183,7 @@ export function ClassFormModal() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs font-semibold text-foreground">Class Category</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger className="bg-surface h-10 border-border-subtle">
                           <SelectValue placeholder="Select a category" />
@@ -173,12 +195,47 @@ export function ClassFormModal() {
                       </SelectContent>
                     </Select>
                     <FormDescription className="text-[11px] text-muted-foreground">
-                      Determines the exam structure applied to this class.
+                      Legacy classification kept for grouping &amp; fallback compatibility.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
+              {resultTemplates.length > 0 && (
+                <FormField
+                  control={form.control}
+                  name="resultTemplateId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs font-semibold text-foreground">
+                        Result Format / Template
+                      </FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value || ""}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="bg-surface h-10 border-border-subtle">
+                            <SelectValue placeholder="Select a result format" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {resultTemplates.map((tpl) => (
+                            <SelectItem key={tpl._id} value={tpl._id}>
+                              {tpl.name} ({tpl.exams.length} exams{tpl.isDefault ? " · Default" : ""})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription className="text-[11px] text-muted-foreground">
+                        Controls exams, max marks, columns, and grading scale for this class.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <FormField
                 control={form.control}
@@ -366,6 +423,50 @@ export function ClassFormModal() {
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
+                            {selectedTemplate && selectedTemplate.exams.length > 0 && (
+                              <details className="ml-7 mt-1">
+                                <summary className="text-[10px] text-muted-foreground hover:text-primary cursor-pointer select-none">
+                                  Custom max marks (optional)
+                                </summary>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1.5 pb-1">
+                                  {selectedTemplate.exams
+                                    .slice()
+                                    .sort((a, b) => a.order - b.order)
+                                    .map((exam) => {
+                                      const currentMap = form.watch(`subjects.${index}.examMaxMarks`) || {};
+                                      const overrideVal = currentMap[exam.key];
+                                      return (
+                                        <div key={exam.key} className="space-y-0.5">
+                                          <label className="text-[10px] text-muted-foreground truncate block">
+                                            {exam.shortLabel || exam.label}
+                                          </label>
+                                          <Input
+                                            type="number"
+                                            min={0}
+                                            placeholder={`Def: ${exam.maxMarks} (0=N/A)`}
+                                            className="h-7 text-xs font-mono bg-card"
+                                            value={overrideVal ?? ""}
+                                            onChange={(e) => {
+                                              const prev = form.getValues(`subjects.${index}.examMaxMarks`) || {};
+                                              const next = { ...prev };
+                                              const raw = e.target.value;
+                                              if (raw === "" || Number(raw) < 0) {
+                                                delete next[exam.key];
+                                              } else {
+                                                next[exam.key] = Number(raw);
+                                              }
+                                              form.setValue(
+                                                `subjects.${index}.examMaxMarks`,
+                                                Object.keys(next).length > 0 ? next : undefined
+                                              );
+                                            }}
+                                          />
+                                        </div>
+                                      );
+                                    })}
+                                </div>
+                              </details>
+                            )}
                             <FormMessage />
                           </FormItem>
                         )}

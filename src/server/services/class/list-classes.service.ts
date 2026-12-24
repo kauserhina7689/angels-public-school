@@ -6,10 +6,28 @@ export interface ClassSummary {
   session: string;
   class_name: string;
   category?: string;
+  resultTemplateId?: string;
   _id: string;
   students: string[];
-  subjects: { name: string; _id: string; evaluationType?: string }[];
+  subjects: {
+    name: string;
+    _id: string;
+    evaluationType?: string;
+    isOptional?: boolean;
+    examMaxMarks?: Record<string, number>;
+  }[];
   teacherIds: string[];
+}
+
+function mapToRecord(raw?: Map<string, number> | Record<string, number> | null): Record<string, number> | undefined {
+  if (!raw) return undefined;
+  if (raw instanceof Map) {
+    if (raw.size === 0) return undefined;
+    return Object.fromEntries(raw.entries());
+  }
+  const entries = Object.entries(raw).filter(([, v]) => typeof v === "number" && Number.isFinite(v) && v >= 0);
+  if (entries.length === 0) return undefined;
+  return Object.fromEntries(entries);
 }
 
 export async function listClassesService(sessionId: string, teacherId?: string): Promise<ClassSummary[]> {
@@ -32,18 +50,21 @@ export async function listClassesService(sessionId: string, teacherId?: string):
     studentsByClassId.get(cId)!.push(stId);
   }
 
-  return classes.map(({ _id, session, class_name, subjects, category, teacherIds = [] }) => {
+  return classes.map(({ _id, session, class_name, subjects, category, resultTemplateId, teacherIds = [] }) => {
     const classIdStr = (_id as mongoose.Types.ObjectId).toString();
     return {
       session: (session as mongoose.Types.ObjectId).toString(),
       class_name,
       category,
+      resultTemplateId: resultTemplateId ? resultTemplateId.toString() : undefined,
       _id: classIdStr,
       students: studentsByClassId.get(classIdStr) || [],
-      subjects: subjects.map(({ name, _id: subId, evaluationType }) => ({
+      subjects: subjects.map(({ name, _id: subId, evaluationType, isOptional, examMaxMarks }) => ({
         name,
         _id: subId!.toString(),
         evaluationType: evaluationType as "number" | "grade",
+        isOptional: Boolean(isOptional),
+        examMaxMarks: mapToRecord(examMaxMarks),
       })),
       teacherIds: (teacherIds as unknown as mongoose.Types.ObjectId[]).map((id) => id.toString()),
     };
