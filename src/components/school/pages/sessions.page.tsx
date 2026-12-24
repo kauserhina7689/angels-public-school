@@ -45,6 +45,7 @@ import {
   TrendingUp,
   Hourglass,
   BookOpen,
+  Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -52,8 +53,15 @@ import { toast } from "sonner";
 import { useModal } from "@/stores/modal.store";
 import { useSessionStore, SessionSummary } from "@/stores/session.store";
 import { useSessions, useSetCurrentSession } from "@/features/session";
+import { useUrlFilters } from "@/hooks/use-url-filters";
 
 type FilterTab = "all" | "active" | "upcoming" | "completed";
+
+const SESSION_FILTER_DEFAULTS = {
+  search: "",
+  tab: "all",
+  view: "grid",
+};
 
 export default function SessionsPage() {
   const { data: sessions = [], isLoading, isError, error, refetch } = useSessions();
@@ -62,10 +70,16 @@ export default function SessionsPage() {
   const { openModal } = useModal();
   const searchParams = useSearchParams();
   const errMessage = searchParams.get("message");
+  const { filters, setFilter } = useUrlFilters(SESSION_FILTER_DEFAULTS);
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<FilterTab>("all");
-  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
+  const searchQuery = filters.search;
+  const activeTab = (["all", "active", "upcoming", "completed"].includes(filters.tab)
+    ? filters.tab
+    : "all") as FilterTab;
+  const viewMode = (filters.view === "table" ? "table" : "grid") as "grid" | "table";
+  const setSearchQuery = (val: string) => setFilter("search", val);
+  const setActiveTab = (val: FilterTab) => setFilter("tab", val);
+  const setViewMode = (val: "grid" | "table") => setFilter("view", val);
   const [pendingSessionId, setPendingSessionId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -154,13 +168,13 @@ export default function SessionsPage() {
   }, [sessions, activeSessionObj, activeTab, searchQuery, now]);
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 sm:gap-2.5">
+    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden gap-2 @2xl/main:gap-2.5">
       {/* Page Header */}
       <PageHeader
         title="Academic Sessions"
         description="Configure academic years, term timelines, and manage active session"
       >
-        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+        <div className="flex items-center gap-2 flex-wrap @2xl/main:flex-nowrap">
           <Button variant="outline" className="h-8 text-xs shadow-2xs" size="sm" asChild>
             <Link href="/school/rollover">
               <ArrowRightLeft className="w-3.5 h-3.5 mr-1.5" />
@@ -179,11 +193,11 @@ export default function SessionsPage() {
       </PageHeader>
 
       {/* Summary KPI Cards - 4 Column Deck */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 shrink-0">
+      <div className="grid grid-cols-1 @md/main:grid-cols-2 @4xl/main:grid-cols-4 gap-2 @2xl/main:gap-2.5 shrink-0">
         {/* KPI 1: Total Sessions */}
-        <Card className="p-2.5 sm:p-3 bg-card border-border-subtle shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Total Sessions
             </span>
             <div className="w-6 h-6 rounded-lg bg-primary-subtle flex items-center justify-center text-primary shrink-0 border border-primary/10">
@@ -191,7 +205,7 @@ export default function SessionsPage() {
             </div>
           </div>
           <div className="mt-1">
-            <div className="text-base sm:text-lg font-bold text-foreground">
+            <div className="text-base @2xl/main:text-lg font-bold text-foreground">
               {isLoading ? <Skeleton className="h-6 w-10 my-0.5" /> : sessions.length}
             </div>
             <p className="text-[10px] text-muted-foreground truncate mt-0.5">
@@ -201,9 +215,9 @@ export default function SessionsPage() {
         </Card>
 
         {/* KPI 2: Active Session */}
-        <Card className="p-2.5 sm:p-3 bg-card border-primary/20 shadow-2xs ring-1 ring-primary/10 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-primary uppercase tracking-wider truncate">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-primary/20 shadow-2xs ring-1 ring-primary/10 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-primary uppercase tracking-wider truncate">
               Active Session
             </span>
             <div className="w-6 h-6 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shrink-0 shadow-xs">
@@ -211,7 +225,7 @@ export default function SessionsPage() {
             </div>
           </div>
           <div className="mt-1">
-            <div className="text-base sm:text-lg font-bold text-foreground truncate">
+            <div className="text-base @2xl/main:text-lg font-bold text-foreground truncate">
               {isLoading ? (
                 <Skeleton className="h-6 w-20 my-0.5" />
               ) : (
@@ -228,9 +242,9 @@ export default function SessionsPage() {
         </Card>
 
         {/* KPI 3: Next Upcoming Session */}
-        <Card className="p-2.5 sm:p-3 bg-card border-border-subtle shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Next Upcoming
             </span>
             <div className="w-6 h-6 rounded-lg bg-info-subtle flex items-center justify-center text-info-subtle-foreground shrink-0 border border-info-border">
@@ -238,7 +252,7 @@ export default function SessionsPage() {
             </div>
           </div>
           <div className="mt-1">
-            <div className="text-base sm:text-lg font-bold text-foreground truncate">
+            <div className="text-base @2xl/main:text-lg font-bold text-foreground truncate">
               {isLoading ? (
                 <Skeleton className="h-6 w-20 my-0.5" />
               ) : nextUpcomingSession ? (
@@ -260,9 +274,9 @@ export default function SessionsPage() {
         </Card>
 
         {/* KPI 4: Timeline Progress */}
-        <Card className="p-2.5 sm:p-3 bg-card border-border-subtle shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+        <Card className="p-2.5 @2xl/main:p-3 bg-card border-border-subtle shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] @2xl/main:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
               Year Progress
             </span>
             <div className="w-6 h-6 rounded-lg bg-warning-subtle flex items-center justify-center text-warning-subtle-foreground shrink-0 border border-warning-border">
@@ -270,11 +284,11 @@ export default function SessionsPage() {
             </div>
           </div>
           <div className="mt-1 space-y-1">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-bold text-foreground">
                 {isLoading ? <Skeleton className="h-5 w-12" /> : `${activeProgress}%`}
               </span>
-              <span className="text-[10px] font-medium text-muted-foreground">
+              <span className="text-[10px] font-medium text-muted-foreground truncate">
                 {isLoading ? (
                   <Skeleton className="h-3 w-16" />
                 ) : (
@@ -293,16 +307,16 @@ export default function SessionsPage() {
       </div>
 
       {/* Filter and View Bar */}
-      <div className="bg-surface p-2 sm:p-2.5 rounded-xl border border-border-subtle shrink-0">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="bg-surface p-2 @2xl/main:p-2.5 rounded-xl border border-border-subtle shrink-0">
+        <div className="flex flex-col @2xl/main:flex-row @2xl/main:items-center justify-between gap-2">
           {/* Search Box */}
-          <div className="relative flex-1 max-w-sm">
+          <div className="relative flex-1 min-w-0 @2xl/main:max-w-sm">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Search sessions (e.g. 2025-26)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-8 h-8 bg-card border-border-subtle text-xs rounded-lg"
+              className="pl-8 pr-8 h-8 bg-card border-border-subtle text-xs rounded-lg w-full"
             />
             {searchQuery && (
               <button
@@ -315,14 +329,14 @@ export default function SessionsPage() {
             )}
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
+          <div className="flex items-center justify-between @2xl/main:justify-end gap-2 flex-wrap">
             {/* Status Filter Tabs */}
-            <div className="bg-card border border-border-subtle rounded-lg p-0.5 flex items-center gap-0.5 shadow-2xs overflow-x-auto">
+            <div className="bg-card border border-border-subtle rounded-lg p-0.5 flex items-center gap-0.5 shadow-2xs overflow-x-auto max-w-full">
               <Button
                 variant={activeTab === "all" ? "secondary" : "ghost"}
                 size="sm"
                 onClick={() => setActiveTab("all")}
-                className="h-7 px-2 text-[11px] font-medium"
+                className="h-7 px-2 text-[11px] font-medium shrink-0"
               >
                 All ({sessions.length})
               </Button>
@@ -330,7 +344,7 @@ export default function SessionsPage() {
                 variant={activeTab === "active" ? "secondary" : "ghost"}
                 size="sm"
                 onClick={() => setActiveTab("active")}
-                className="h-7 px-2 text-[11px] font-medium"
+                className="h-7 px-2 text-[11px] font-medium shrink-0"
               >
                 Active
               </Button>
@@ -338,7 +352,7 @@ export default function SessionsPage() {
                 variant={activeTab === "upcoming" ? "secondary" : "ghost"}
                 size="sm"
                 onClick={() => setActiveTab("upcoming")}
-                className="h-7 px-2 text-[11px] font-medium"
+                className="h-7 px-2 text-[11px] font-medium shrink-0"
               >
                 Upcoming ({upcomingSessions.length})
               </Button>
@@ -346,7 +360,7 @@ export default function SessionsPage() {
                 variant={activeTab === "completed" ? "secondary" : "ghost"}
                 size="sm"
                 onClick={() => setActiveTab("completed")}
-                className="h-7 px-2 text-[11px] font-medium"
+                className="h-7 px-2 text-[11px] font-medium shrink-0"
               >
                 Completed ({completedSessionsCount})
               </Button>
@@ -362,7 +376,7 @@ export default function SessionsPage() {
                 title="Grid view"
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
-                <span className="hidden md:inline text-[11px]">Grid</span>
+                <span className="hidden @4xl/main:inline text-[11px]">Grid</span>
               </Button>
               <Button
                 variant={viewMode === "table" ? "secondary" : "ghost"}
@@ -372,7 +386,7 @@ export default function SessionsPage() {
                 title="Table view"
               >
                 <List className="h-3.5 w-3.5" />
-                <span className="hidden md:inline text-[11px]">Table</span>
+                <span className="hidden @4xl/main:inline text-[11px]">Table</span>
               </Button>
             </div>
           </div>
@@ -400,7 +414,7 @@ export default function SessionsPage() {
         ) : isLoading ? (
           /* Loading Skeletons */
           viewMode === "grid" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 @2xl/main:grid-cols-2 @4xl/main:grid-cols-3 gap-3">
               {Array.from({ length: 3 }).map((_, i) => (
                 <Card key={i} className="border-border-subtle bg-card p-4 space-y-3 shadow-2xs">
                   <div className="flex items-center justify-between">
@@ -434,7 +448,7 @@ export default function SessionsPage() {
                       </div>
                     </div>
                     <Skeleton className="h-5 w-20 rounded-full" />
-                    <Skeleton className="h-4 w-32 hidden md:block" />
+                    <Skeleton className="h-4 w-32 hidden @4xl/main:block" />
                     <Skeleton className="h-7 w-28 rounded-md" />
                   </div>
                 ))}
@@ -486,15 +500,17 @@ export default function SessionsPage() {
           </Card>
         ) : viewMode === "grid" ? (
           /* Grid View Mode */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 @2xl/main:grid-cols-2 @4xl/main:grid-cols-3 gap-3 pb-2">
             {filteredSessions.map((session) => (
               <SessionCard
                 key={session._id}
                 session={session}
                 isActive={session._id === activeSessionObj?._id}
                 isSwitching={pendingSessionId === session._id}
+                canDelete={sessions.length > 1}
                 onSetActive={() => handleSetActive(session._id)}
                 onEdit={() => openModal("session.upsert", { session })}
+                onDelete={() => openModal("session.delete", { session })}
                 now={now}
               />
             ))}
@@ -502,7 +518,12 @@ export default function SessionsPage() {
         ) : (
           /* Table View Mode */
           <Card className="flex flex-col flex-1 min-h-0 overflow-hidden shadow-2xs border-border-subtle bg-card">
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto">
+            <div
+              className="flex-1 min-h-0 overflow-y-auto overflow-x-auto focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary"
+              tabIndex={0}
+              role="region"
+              aria-label="Academic sessions table"
+            >
               <Table>
                 <TableHeader className="bg-surface sticky top-0 z-10">
                   <TableRow>
@@ -522,8 +543,10 @@ export default function SessionsPage() {
                       session={session}
                       isActive={session._id === activeSessionObj?._id}
                       isSwitching={pendingSessionId === session._id}
+                      canDelete={sessions.length > 1}
                       onSetActive={() => handleSetActive(session._id)}
                       onEdit={() => openModal("session.upsert", { session })}
+                      onDelete={() => openModal("session.delete", { session })}
                       now={now}
                     />
                   ))}
@@ -542,8 +565,10 @@ interface SessionItemProps {
   session: SessionSummary;
   isActive: boolean;
   isSwitching: boolean;
+  canDelete: boolean;
   onSetActive: () => void;
   onEdit: () => void;
+  onDelete: () => void;
   now: number;
 }
 
@@ -551,8 +576,10 @@ function SessionCard({
   session,
   isActive,
   isSwitching,
+  canDelete,
   onSetActive,
   onEdit,
+  onDelete,
   now,
 }: SessionItemProps) {
   const start = new Date(session.startDate).getTime();
@@ -708,7 +735,7 @@ function SessionCard({
       </div>
 
       {/* Card Action Footer */}
-      <CardFooter className="pt-0 pb-4 px-6 flex items-center gap-2 border-t border-border-subtle/50 pt-3">
+      <CardFooter className="pb-4 px-5 flex items-center gap-2 border-t border-border-subtle/50 pt-3">
         {isActive ? (
           <Button
             variant="outline"
@@ -749,7 +776,7 @@ function SessionCard({
         >
           <Link href="/school/classes" title="View classes in this session">
             <BookOpen className="w-3.5 h-3.5 mr-1" />
-            <span className="hidden sm:inline">Classes</span>
+            <span className="hidden @md/main:inline">Classes</span>
           </Link>
         </Button>
 
@@ -764,6 +791,17 @@ function SessionCard({
             <ArrowRight className="w-4 h-4" />
           </Link>
         </Button>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          className="shrink-0 h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive-subtle"
+          disabled={!canDelete}
+          onClick={onDelete}
+          title={canDelete ? "Delete Session" : "Cannot delete the only remaining session"}
+        >
+          <Trash2 className="w-4 h-4" />
+        </Button>
       </CardFooter>
     </Card>
   );
@@ -774,8 +812,10 @@ function SessionTableRow({
   session,
   isActive,
   isSwitching,
+  canDelete,
   onSetActive,
   onEdit,
+  onDelete,
   now,
 }: SessionItemProps) {
   const start = new Date(session.startDate).getTime();
@@ -809,7 +849,7 @@ function SessionTableRow({
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="text-xs sm:text-sm font-bold text-foreground">{session.name}</span>
+              <span className="text-xs @2xl/main:text-sm font-bold text-foreground">{session.name}</span>
               {isActive && (
                 <Badge className="bg-primary text-primary-foreground text-[9px] px-1.5 py-0 h-4 border-0">
                   Active
@@ -934,6 +974,17 @@ function SessionTableRow({
             <Link href="/school/classes" title="View classes">
               Classes
             </Link>
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive-subtle"
+            disabled={!canDelete}
+            onClick={onDelete}
+            title={canDelete ? "Delete Session" : "Cannot delete the only remaining session"}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
           </Button>
         </div>
       </TableCell>

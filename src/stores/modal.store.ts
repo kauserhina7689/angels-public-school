@@ -7,7 +7,8 @@ import { StudentEditTarget } from "@/features/student/types.student";
 export interface ModalPayloads {
   "holiday.upsert": { holiday?: HolidayType };
   "holiday.delete": { holiday: HolidayType };
-  "session.upsert": { session?: SessionSummary };
+  "session.upsert": { session?: SessionSummary; onCreated?: (created: SessionSummary) => void };
+  "session.delete": { session: SessionSummary };
   "class.upsert": { class?: ClassSummary };
   "class.optional_subjects": { class: ClassSummary };
   "student.upsert": { student?: StudentEditTarget };
@@ -48,6 +49,7 @@ export interface ModalPayloads {
     feeHeads?: { head_id: string; name: string; amount: number }[];
   };
   "fee.void": { paymentId: string; receiptNo: string; amountPaid: number };
+  "resultTemplate.upsert": { template?: import("@/features/result-templates").ResultTemplateDTO };
 }
 
 export type ModalKey = keyof ModalPayloads;

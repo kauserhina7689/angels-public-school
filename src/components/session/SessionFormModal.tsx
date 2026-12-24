@@ -102,7 +102,12 @@ export function SessionFormModal() {
 
   const onSubmit = (data: SessionFormValues) => {
     saveSession.mutate(data, {
-      onSuccess: () => form.reset(EMPTY_VALUES),
+      onSuccess: (res) => {
+        if (!isEditing && res?.data) {
+          props?.onCreated?.(res.data);
+        }
+        form.reset(EMPTY_VALUES);
+      },
     });
   };
 
